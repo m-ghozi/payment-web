@@ -270,7 +270,7 @@ export function Settings() {
               <section className="panel panel--white">
                 <header className="panel__header">
                   <div>
-                    <div className="panel__title">Integrasi Midtrans Payment Gateway</div>
+                    <div className="panel__title">Integrasi iPaymu Payment Gateway</div>
                     <div className="panel__subtitle">
                       Terima pembayaran invoice & top up secara otomatis dengan QRIS, Virtual Account, dan E-Wallet
                     </div>
@@ -299,19 +299,19 @@ export function Settings() {
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(200px, 1fr))", gap: 16 }}>
                       <div>
                         <span className="muted" style={{ fontSize: 12, display: "block", marginBottom: 4 }}>Gateway Provider</span>
-                        <strong style={{ fontSize: 15 }}>Midtrans (Snap & Core API)</strong>
+                        <strong style={{ fontSize: 15 }}>iPaymu (Redirect Payment API V2)</strong>
                       </div>
                       <div>
                         <span className="muted" style={{ fontSize: 12, display: "block", marginBottom: 4 }}>Lingkungan (Environment)</span>
                         <strong style={{ fontSize: 15 }}>{gatewayData?.isProduction ? "Production" : "Sandbox (Uji Coba)"}</strong>
                       </div>
                       <div>
-                        <span className="muted" style={{ fontSize: 12, display: "block", marginBottom: 4 }}>Server Key</span>
-                        <code>{gatewayData?.serverKeyMasked || "Belum diatur"}</code>
+                        <span className="muted" style={{ fontSize: 12, display: "block", marginBottom: 4 }}>Nomor VA (Merchant)</span>
+                        <code>{gatewayData?.vaMasked || "Belum diatur"}</code>
                       </div>
                       <div>
-                        <span className="muted" style={{ fontSize: 12, display: "block", marginBottom: 4 }}>Client Key</span>
-                        <code>{gatewayData?.clientKeyMasked || "Belum diatur"}</code>
+                        <span className="muted" style={{ fontSize: 12, display: "block", marginBottom: 4 }}>API Key</span>
+                        <code>{gatewayData?.apiKeyMasked || "Belum diatur"}</code>
                       </div>
                     </div>
                   </div>
@@ -321,12 +321,12 @@ export function Settings() {
                       URL Notifikasi Pembayaran (Webhook)
                     </h3>
                     <p className="muted" style={{ fontSize: 13, marginBottom: 10 }}>
-                      Masukkan URL ini ke <strong>Midtrans Dashboard &rarr; Settings &rarr; Configuration &rarr; Payment Notification URL</strong> agar invoice dan saldo otomatis lunas seketika saat pelanggan membayar:
+                      Masukkan URL ini ke <strong>iPaymu Dashboard &rarr; Integration &rarr; Setting &rarr; Callback URL</strong> agar invoice dan saldo otomatis lunas seketika saat pelanggan membayar:
                     </p>
                     <div className="va-box" style={{ background: "var(--surface)", border: "1px solid var(--line)" }}>
-                      <code>{gatewayData?.webhookUrl || `${window.location.origin}/api/webhooks/midtrans`}</code>
+                      <code>{gatewayData?.webhookUrl || `${window.location.origin}/api/webhooks/ipaymu`}</code>
                       <CopyButton
-                        value={gatewayData?.webhookUrl || `${window.location.origin}/api/webhooks/midtrans`}
+                        value={gatewayData?.webhookUrl || `${window.location.origin}/api/webhooks/ipaymu`}
                         label="Salin URL"
                       />
                     </div>
@@ -360,9 +360,9 @@ export function Settings() {
                   <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
                     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", flexWrap: "wrap", gap: 10 }}>
                       <div>
-                        <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Uji Koneksi Server Key</h3>
+                        <h3 style={{ fontSize: 14, fontWeight: 600, marginBottom: 4 }}>Uji Koneksi Kredensial</h3>
                         <p className="muted" style={{ fontSize: 13, margin: 0 }}>
-                          Verifikasi apakah Server Key di file <code>.env</code> aktif dan diterima oleh server Midtrans.
+                          Verifikasi apakah Nomor VA dan API Key di file <code>.env</code> aktif dan diterima oleh server iPaymu.
                         </p>
                       </div>
                       <button
@@ -372,7 +372,7 @@ export function Settings() {
                         onClick={() => testGateway.mutate()}
                       >
                         {testGateway.isPending ? <Spinner /> : <Play size={14} />}
-                        {testGateway.isPending ? "Menguji koneksi…" : "Uji Koneksi Midtrans"}
+                        {testGateway.isPending ? "Menguji koneksi…" : "Uji Koneksi iPaymu"}
                       </button>
                     </div>
 
@@ -412,12 +412,13 @@ export function Settings() {
                       lineHeight: 1.6,
                     }}
                   >
-                    <strong>Cara Menghubungkan Akun Midtrans:</strong>
+                    <strong>Cara Menghubungkan Akun iPaymu:</strong>
                     <ol style={{ paddingLeft: 20, marginTop: 6, marginBlockEnd: 0 }}>
-                      <li>Daftar atau masuk ke <a href="https://dashboard.midtrans.com" target="_blank" rel="noreferrer" style={{ color: "var(--accent-forest)", fontWeight: 600 }}>Midtrans Dashboard</a>.</li>
-                      <li>Buka menu <strong>Settings &rarr; Access Keys</strong> untuk mendapatkan <code>Server Key</code> dan <code>Client Key</code>.</li>
-                      <li>Salin kredensial tersebut ke file <code>.env</code> di server Anda (lihat <code>.env.example</code>).</li>
-                      <li>Pasang Webhook URL di atas pada menu <strong>Settings &rarr; Configuration</strong> di Midtrans Dashboard.</li>
+                      <li>Daftar atau masuk ke <a href="https://my.ipaymu.com" target="_blank" rel="noreferrer" style={{ color: "var(--accent-forest)", fontWeight: 600 }}>iPaymu Dashboard</a> (gunakan <a href="https://sandbox.ipaymu.com" target="_blank" rel="noreferrer" style={{ color: "var(--accent-forest)", fontWeight: 600 }}>Sandbox</a> untuk pengujian).</li>
+                      <li>Buka menu <strong>Integration</strong> untuk mendapatkan <code>Nomor VA</code> dan <code>API Key</code>.</li>
+                      <li>Salin kredensial tersebut ke file <code>.env</code> di server Anda (<code>IPAYMU_VA</code>, <code>IPAYMU_API_KEY</code>, <code>IPAYMU_IS_PRODUCTION</code>).</li>
+                      <li>Daftarkan Webhook URL di atas pada menu <strong>Integration &rarr; Setting &rarr; Callback URL</strong>, lalu pilih format callback <code>application/json</code>.</li>
+                      <li>Di mode Production, daftarkan IP server dan domain Anda pada menu pengaturan iPaymu.</li>
                     </ol>
                   </div>
                 </div>

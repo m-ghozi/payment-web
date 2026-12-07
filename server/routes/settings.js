@@ -2,7 +2,7 @@ import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import { config } from "../config.js";
-import { midtrans } from "../services/midtrans.js";
+import { ipaymu } from "../services/ipaymu.js";
 import { requireAuth } from "../auth.js";
 import { getAccount, getDb, saveDb } from "../store.js";
 import {
@@ -127,31 +127,31 @@ router.put(
 router.get(
   "/gateway",
   asyncHandler(async (_req, res) => {
-    const isConfigured = midtrans.isConfigured();
-    const serverKey = config.midtrans.serverKey || "";
-    const clientKey = config.midtrans.clientKey || "";
+    const isConfigured = ipaymu.isConfigured();
+    const va = config.ipaymu.va || "";
+    const apiKey = config.ipaymu.apiKey || "";
 
     const maskKey = (key) => {
       if (!key || key.length < 8) return "";
-      return `${key.slice(0, 7)}...${key.slice(-4)}`;
+      return `${key.slice(0, 4)}...${key.slice(-4)}`;
     };
 
     res.json({
-      provider: "midtrans",
+      provider: "ipaymu",
       isConfigured,
-      isProduction: config.midtrans.isProduction,
-      serverKeyMasked: maskKey(serverKey),
-      clientKeyMasked: maskKey(clientKey),
-      webhookUrl: `${config.clientOrigin}/api/webhooks/midtrans`,
+      isProduction: config.ipaymu.isProduction,
+      vaMasked: maskKey(va),
+      apiKeyMasked: maskKey(apiKey),
+      webhookUrl: `${config.publicUrl}/api/webhooks/ipaymu`,
       supportedMethods: [
-        "QRIS (GoPay, ShopeePay, Dana, LinkAja, BCA, Mandiri, dll)",
+        "QRIS (semua aplikasi pembayaran)",
         "BCA Virtual Account",
-        "Mandiri Virtual Account / Bill Payment",
+        "Mandiri Virtual Account",
         "BNI Virtual Account",
         "BRI Virtual Account",
         "Permata Virtual Account",
-        "Kartu Kredit / Debit (Visa, Mastercard, JCB, Amex)",
-        "GoPay / ShopeePay E-Wallet",
+        "GoPay / OVO / DANA / ShopeePay",
+        "Kartu Kredit / Debit (Visa, Mastercard)",
         "Convenience Store (Indomaret, Alfamart)",
       ],
     });
@@ -161,7 +161,7 @@ router.get(
 router.post(
   "/gateway/test",
   asyncHandler(async (_req, res) => {
-    const result = await midtrans.testConnection();
+    const result = await ipaymu.testConnection();
     res.json(result);
   }),
 );

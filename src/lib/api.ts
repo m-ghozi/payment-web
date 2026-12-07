@@ -13,9 +13,9 @@ import type {
   InvoicesResponse,
   NotificationsResponse,
   Overview,
+  CheckoutSessionResponse,
   PaymentGatewayConfig,
   PublicInvoice,
-  SnapTokenResponse,
   Topup,
   Transaction,
   TransactionsResponse,
@@ -148,11 +148,11 @@ export const api = {
         `/api/topups/${id}/simulate`,
         { method: "POST" },
       ),
-    snapToken: (id: string) =>
-      request<SnapTokenResponse>(`/api/topups/${id}/snap-token`, { method: "POST" }),
-    midtransStatus: (id: string) =>
-      request<{ status: string; topup: Topup; midtransStatus?: unknown }>(
-        `/api/topups/${id}/midtrans-status`,
+    checkout: (id: string) =>
+      request<CheckoutSessionResponse>(`/api/topups/${id}/checkout`, { method: "POST" }),
+    paymentStatus: (id: string) =>
+      request<{ status: string; topup: Topup; gatewayStatus?: unknown }>(
+        `/api/topups/${id}/payment-status`,
       ),
   },
   bills: {
@@ -219,39 +219,19 @@ export const api = {
   public: {
     paymentConfig: () => request<PaymentGatewayConfig>("/api/public/payment-config"),
     invoice: (code: string) => request<PublicInvoice>(`/api/public/invoices/${code}`),
-    invoiceSnapToken: (
+    invoiceCheckout: (
       code: string,
       payload: {
+        method: "qris" | "va" | "ewallet";
         payerName?: string;
         payerEmail?: string;
         payerPhone?: string;
-      } = {},
-    ) => request<SnapTokenResponse>(`/api/public/invoices/${code}/snap-token`, json(payload)),
-    invoiceMidtransStatus: (code: string) =>
-      request<{ status: string; invoice: PublicInvoice["invoice"]; midtransStatus?: unknown }>(
-        `/api/public/invoices/${code}/midtrans-status`,
-      ),
-    payInvoice: (
-      code: string,
-      payload: {
-        method: "qris" | "va_bca" | "va_mandiri" | "ewallet";
-        payerName: string;
-        payerEmail?: string;
       },
-    ) =>
-      request<{
-        ok: boolean;
-        invoice: {
-          code: string;
-          status: string;
-          paidAt: string;
-          paymentMethod: string;
-          amount: number;
-          clientName: string;
-          description: string;
-        };
-        transactionId: string;
-      }>(`/api/public/invoices/${code}/pay`, json(payload)),
+    ) => request<CheckoutSessionResponse>(`/api/public/invoices/${code}/checkout`, json(payload)),
+    invoicePaymentStatus: (code: string) =>
+      request<{ status: string; invoice: PublicInvoice["invoice"]; gatewayStatus?: unknown }>(
+        `/api/public/invoices/${code}/payment-status`,
+      ),
   },
 };
 

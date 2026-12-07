@@ -69,14 +69,13 @@ Tombol **Jelajahi akun demo** di halaman masuk akan langsung membuka sesi demo. 
 | `POST` | `/api/invoices/:id/remind` | Kirim pengingat |
 | `POST` | `/api/invoices/:id/cancel` | Batalkan invoice |
 | `GET` | `/api/public/invoices/:code` | Detail invoice publik |
-| `POST` | `/api/public/invoices/:code/pay` | Bayar invoice publik (simulasi langsung) |
-| `POST` | `/api/public/invoices/:code/snap-token` | Buat token Midtrans Snap untuk invoice |
-| `GET` | `/api/public/invoices/:code/midtrans-status` | Cek & sinkronisasi status invoice ke Midtrans |
+| `POST` | `/api/public/invoices/:code/checkout` | Buat sesi checkout iPaymu untuk invoice |
+| `GET` | `/api/public/invoices/:code/payment-status` | Cek & sinkronisasi status invoice |
 | `GET` | `/api/public/payment-config` | Konfigurasi publik gateway |
-| `POST` | `/api/topups/:id/snap-token` | Buat token Midtrans Snap untuk top up |
-| `GET` | `/api/topups/:id/midtrans-status` | Cek status top up ke Midtrans |
-| `POST` | `/api/webhooks/midtrans` | Webhook HTTP Notification dari Midtrans |
-| `POST` | `/api/webhooks/midtrans/simulate` | Simulator webhook untuk testing lokal |
+| `POST` | `/api/topups/:id/checkout` | Buat sesi checkout iPaymu untuk top up |
+| `GET` | `/api/topups/:id/payment-status` | Cek status top up |
+| `POST` | `/api/webhooks/ipaymu` | Callback notifikasi dari iPaymu |
+| `POST` | `/api/webhooks/ipaymu/simulate` | Simulator callback untuk testing lokal |
 | `GET` | `/api/settings/gateway` | Status & konfigurasi payment gateway |
 | `GET` | `/api/analytics?range=30d\|90d\|6m\|12m` | Data analitik |
 | `GET` | `/api/cards` | Daftar kartu |
@@ -89,33 +88,40 @@ Tombol **Jelajahi akun demo** di halaman masuk akan langsung membuka sesi demo. 
 | `PATCH` | `/api/notifications/:id/read` | Tandai dibaca |
 | `POST` | `/api/notifications/read-all` | Tandai semua dibaca |
 
-## Integrasi Payment Gateway (Midtrans)
+## Integrasi Payment Gateway (iPaymu)
 
-Sagara terintegrasi penuh dengan **Midtrans Payment Gateway** untuk memproses pembayaran invoice publik dan top up saldo:
+Sagara terintegrasi dengan **iPaymu Payment Gateway (API V2)** untuk memproses pembayaran invoice publik dan top up saldo:
 
-- **Midtrans Snap Checkout**: Pelanggan dapat membayar lewat popup modal Snap yang mendukung:
-  - QRIS (GoPay, ShopeePay, Dana, LinkAja, BCA, Mandiri, dan seluruh aplikasi m-banking)
-  - Virtual Account (BCA, Mandiri Bill Payment, BNI, BRI, Permata, CIMB)
-  - Kartu Kredit / Debit (Visa, Mastercard, JCB, Amex) dengan 3D Secure
-  - E-Wallet & Convenience Store (Indomaret, Alfamart)
-- **Webhook Notifikasi (`/api/webhooks/midtrans`)**:
-  - Verifikasi signature otomatis dengan algoritma SHA-512 (`SHA512(order_id + status_code + gross_amount + ServerKey)`).
-  - Penanganan idempotensi dan update saldo merchant secara otomatis saat status `settlement` atau `capture (accept)`.
-  - Audit trail tercatat dalam riwayat transaksi.
+- **iPaymu Redirect Checkout**: Pelanggan diarahkan ke halaman pembayaran iPaymu yang mendukung:
+  - QRIS (semua aplikasi pembayaran)
+  - Virtual Account (BCA, Mandiri, BNI, BRI, Permata)
+  - E-Wallet (GoPay, OVO, DANA, ShopeePay)
+  - Kartu Kredit / Debit dan Convenience Store
+- **Callback Notifikasi (`/api/webhooks/ipaymu`)**:
+  - Verifikasi signature `X-Signature` (HMAC-SHA256 payload terurut dengan Nomor VA sebagai secret).
+  - Validasi nominal memakai `sub_total` (nilai tagihan bersih) karena `total`/`amount` sudah termasuk biaya layanan iPaymu.
+  - Idempotensi dan update saldo merchant otomatis saat status `berhasil`.
+  - Menerima format callback `application/json` maupun `application/x-www-form-urlencoded`.
 - **Mode Fleksibel (Live vs Simulator)**:
-  - Bila `MIDTRANS_SERVER_KEY` belum diset, aplikasi otomatis berjalan dalam **Mode Simulator** yang memungkinkan pengujian end-to-end tanpa memerlukan akun Midtrans asli.
-  - Begitu kredensial diisi di `.env`, sistem langsung terhubung secara live ke server Midtrans (Sandbox maupun Production).
+  - Bila `IPAYMU_VA` atau `IPAYMU_API_KEY` belum diset, aplikasi otomatis berjalan dalam **Mode Simulator** yang memungkinkan pengujian end-to-end tanpa akun iPaymu.
+  - Begitu kredensial diisi di `.env`, sistem langsung terhubung ke iPaymu (Sandbox maupun Production).
 
-### Setup Kredensial Midtrans
+### Setup Kredensial iPaymu
 Tambahkan variabel berikut ke file `.env`:
 ```env
-MIDTRANS_SERVER_KEY=SB-Mid-server-xxxxxxxxxxxx
-MIDTRANS_CLIENT_KEY=SB-Mid-client-xxxxxxxxxxxx
-MIDTRANS_MERCHANT_ID=Gxxxxxxxxx
-MIDTRANS_IS_PRODUCTION=false
+IPAYMU_VA=0000001234567890
+IPAYMU_API_KEY=xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx
+IPAYMU_IS_PRODUCTION=false
+# BUYER (default iPaymu) = pembeli menanggung biaya layanan,
+# MERCHANT = pembeli membayar tepat sebesar tagihan (biaya dipotong dari settlement).
+IPAYMU_FEE_DIRECTION=BUYER
 ```
-Webhook URL yang didaftarkan di Midtrans Dashboard:
-`https://domain-anda.com/api/webhooks/midtrans`
+Gunakan `PUBLIC_URL` untuk origin publik (return/cancel/callback). iPaymu menolak URL `localhost` dan domain tunnel gratis seperti `trycloudflare.com`, jadi saat pengembangan gunakan Cloudflare Tunnel bernama dengan domain sendiri (mis. `pay.domain-anda.com`).
+
+URL callback yang didaftarkan di iPaymu Dashboard (Integration → Setting → Callback URL):
+`https://domain-anda.com/api/webhooks/ipaymu`
+
+> Mode Production iPaymu mewajibkan IP server dan domain terdaftar di dashboard iPaymu.
 
 ## Struktur
 

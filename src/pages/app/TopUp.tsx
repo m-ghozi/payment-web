@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, Banknote, CheckCircle2, Clock3, Copy, Landmark, Plus, QrCode, ShieldCheck, Timer } from "lucide-react";
 import { CopyButton, EmptyState, Modal, PageHeader, Skeleton, Spinner, StatusBadge } from "../../components/ui";
 import { api } from "../../lib/api";
-import { openSnapPopup } from "../../lib/midtrans";
+import { startIpaymuCheckout } from "../../lib/ipaymu";
 import { useAuth } from "../../contexts/AuthContext";
 import { useToast } from "../../contexts/ToastContext";
 import { useCountdown, usePageMeta } from "../../lib/hooks";
@@ -99,56 +99,46 @@ export function TopUp() {
       setInstructionOpen(true);
       setError("");
       toast.info("Instruksi top up dibuat", "Selesaikan pembayaran dalam 24 jam.");
-      // Open Midtrans Snap popup immediately after creating the topup
-      paySnap.mutate(topup.id);
+      // Buka checkout iPaymu segera setelah top up dibuat
+      payGateway.mutate(topup.id);
     },
     onError: (caught) => setError((caught as Error).message),
   });
 
-  const paySnap = useMutation({
-    mutationFn: (id: string) => api.topups.snapToken(id),
+  const payGateway = useMutation({
+    mutationFn: (id: string) => api.topups.checkout(id),
     onSuccess: async (result) => {
       if (result.warning) {
         toast.info("Mode Simulasi", result.warning);
-      } else {
-        await openSnapPopup(
-          result.token,
-          {
-            onSuccess: async () => {
-              toast.success("Pembayaran berhasil", "Saldo Anda telah ditambahkan.");
-              queryClient.invalidateQueries({ queryKey: ["topups"] });
-              queryClient.invalidateQueries({ queryKey: ["overview"] });
-              setInstructionOpen(false);
-              setActiveTopup(null);
-            },
-            onPending: () => {
-              toast.info("Pembayaran menunggu verifikasi", "Cek status secara berkala.");
-              queryClient.invalidateQueries({ queryKey: ["topups"] });
-            },
-            onError: () => toast.error("Pembayaran dibatalkan atau gagal"),
-            onClose: () => {
-              if (activeTopup) {
-                api.topups.midtransStatus(activeTopup.id).then((res) => {
-                  if (res.status === "berhasil") {
-                    toast.success("Top up berhasil");
-                    queryClient.invalidateQueries({ queryKey: ["topups"] });
-                    queryClient.invalidateQueries({ queryKey: ["overview"] });
-                    setInstructionOpen(false);
-                  }
-                }).catch(() => { });
-              }
-            },
-          },
-          {
-            snapScriptUrl: result.snapScriptUrl,
-            clientKey: result.clientKey,
-            isSimulated: result.isSimulated,
-            orderId: result.orderId,
-          },
-        );
       }
+      await startIpaymuCheckout(result, {
+        onSuccess: async () => {
+          toast.success("Pembayaran berhasil", "Saldo Anda telah ditambahkan.");
+          queryClient.invalidateQueries({ queryKey: ["topups"] });
+          queryClient.invalidateQueries({ queryKey: ["overview"] });
+          setInstructionOpen(false);
+          setActiveTopup(null);
+        },
+        onPending: () => {
+          toast.info("Pembayaran menunggu verifikasi", "Cek status secara berkala.");
+          queryClient.invalidateQueries({ queryKey: ["topups"] });
+        },
+        onError: () => toast.error("Pembayaran dibatalkan atau gagal"),
+        onClose: () => {
+          if (activeTopup) {
+            api.topups.paymentStatus(activeTopup.id).then((res) => {
+              if (res.status === "berhasil") {
+                toast.success("Top up berhasil");
+                queryClient.invalidateQueries({ queryKey: ["topups"] });
+                queryClient.invalidateQueries({ queryKey: ["overview"] });
+                setInstructionOpen(false);
+              }
+            }).catch(() => { });
+          }
+        },
+      });
     },
-    onError: (caught) => toast.error("Gagal memulai Midtrans Snap", (caught as Error).message),
+    onError: (caught) => toast.error("Gagal memulai iPaymu", (caught as Error).message),
   });
 
   const simulate = useMutation({
@@ -473,11 +463,11 @@ export function TopUp() {
               <button
                 className="btn btn--block btn--lime"
                 type="button"
-                disabled={paySnap.isPending}
-                onClick={() => paySnap.mutate(activeTopup.id)}
+                disabled={payGateway.isPending}
+                onClick={() => payGateway.mutate(activeTopup.id)}
               >
-                {paySnap.isPending ? <Spinner /> : <ShieldCheck size={17} />}
-                {paySnap.isPending ? "Membuka Midtrans…" : "Buka Midtrans Snap Popup"}
+                {payGateway.isPending ? <Spinner /> : <ShieldCheck size={17} />}
+                {payGateway.isPending ? "Menghubungkan iPaymu…" : "Buka halaman pembayaran iPaymu"}
               </button>
 
               <button
