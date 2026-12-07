@@ -22,9 +22,8 @@ export const BUSINESS = {
   // TODO: ganti dengan alamat operasional lengkap (jalan, nomor, kelurahan,
   // kota, kode pos). "Jakarta, Indonesia" belum memenuhi syarat alamat usaha.
   address: "Jakarta, Indonesia",
-  email: "halo@sagara.id",
-  // TODO: ganti dengan nomor WhatsApp aktif sebelum submit verifikasi iPaymu.
-  whatsapp: "+62 812-0000-0000",
+  email: "shirolabsid@gmail.com",
+  whatsapp: "089505258787",
   hours: "Senin–Jumat, 09.00–18.00 WIB",
   responseTime: "2×24 jam",
   // TODO: isi media sosial resmi bila ada, mis. { label: "Instagram", url: "https://instagram.com/..." }.
@@ -34,7 +33,10 @@ export const BUSINESS = {
 
 export function whatsappUrl(message = "Halo Sagara, saya ingin bertanya.") {
   const digits = BUSINESS.whatsapp.replace(/\D/g, "");
-  return `https://wa.me/${digits}?text=${encodeURIComponent(message)}`;
+  // Nomor lokal Indonesia (08…) harus dikonversi ke format internasional (628…)
+  // agar tautan wa.me berfungsi.
+  const international = digits.startsWith("0") ? `62${digits.slice(1)}` : digits;
+  return `https://wa.me/${international}?text=${encodeURIComponent(message)}`;
 }
 
 export function siteUrl() {
