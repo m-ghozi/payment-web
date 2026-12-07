@@ -23,26 +23,45 @@ export function RefundPolicy() {
       <section>
         <h2>1. Ruang lingkup kebijakan</h2>
         <p>
-          Kebijakan ini berlaku untuk pembayaran yang diproses melalui Sagara,
-          termasuk top up saldo, pembayaran invoice, dan biaya layanan Sagara
-          (jika ada). Pembayaran diproses oleh iPaymu sebagai penyedia jasa
+          Kebijakan ini berlaku untuk seluruh pembayaran yang diproses melalui
+          website dan layanan Sagara, meliputi pembayaran paket/langganan
+          Sagara, top up saldo, dan pembayaran invoice yang dibuat merchant
+          melalui Sagara. Pembayaran diproses oleh iPaymu sebagai penyedia jasa
           pembayaran.
         </p>
         <p>
-          Refund diberikan hanya untuk kesalahan sistem yang terverifikasi,
-          seperti pembayaran ganda, dana terpotong namun transaksi gagal
-          tercatat, atau transaksi tidak sah yang terbukti. Refund tidak
-          diberikan untuk perubahan keputusan pembeli atau layanan yang sudah
-          diselesaikan.
+          Untuk pembayaran invoice kepada merchant, keputusan pemenuhan pesanan
+          dan pengembalian dana berada pada merchant yang bersangkutan. Sagara
+          memfasilitasi koordinasi dan menangani kesalahan sistem pembayaran
+          yang terbukti.
+        </p>
+        <p>
+          Refund diberikan untuk kesalahan sistem yang terverifikasi, seperti
+          pembayaran ganda, dana terpotong namun transaksi gagal tercatat, atau
+          transaksi tidak sah yang terbukti. Refund tidak diberikan untuk
+          perubahan keputusan pembeli atau layanan yang sudah diselesaikan.
         </p>
       </section>
 
       <section>
         <h2>2. Pembatalan pesanan</h2>
+        <p>
+          Pembeli dapat membatalkan pesanan sebelum pembayaran berhasil
+          dilakukan. Setelah pembayaran berhasil, pembatalan hanya dapat
+          diajukan dalam waktu <strong>1×24 jam</strong> dan selama pesanan
+          atau layanan belum diproses, dikirim, atau digunakan. Pembatalan di
+          luar ketentuan tersebut mengikuti kebijakan refund pada bagian
+          berikut.
+        </p>
         <ul>
           <li>
             Invoice yang belum dibayar dapat dibatalkan oleh merchant kapan saja
             melalui dashboard Sagara.
+          </li>
+          <li>
+            Untuk pesanan barang atau jasa yang diproses merchant, syarat dan
+            waktu pembatalan mengikuti ketentuan merchant. Sagara membantu
+            menjembatani komunikasi antara pembeli dan merchant.
           </li>
           <li>
             Invoice yang sudah dibayar tidak dapat dibatalkan melalui dashboard.
@@ -52,7 +71,8 @@ export function RefundPolicy() {
             Langganan berbayar (jika tersedia) dapat dibatalkan kapan saja.
             Pembatalan menghentikan perpanjangan berikutnya, namun tidak
             mengembalikan biaya periode yang sudah berjalan atau sudah
-            digunakan.
+            digunakan, kecuali diwajibkan hukum atau terjadi kesalahan sistem
+            yang terverifikasi.
           </li>
         </ul>
       </section>
@@ -64,6 +84,11 @@ export function RefundPolicy() {
           <li>terjadi pembayaran ganda atas transaksi yang sama;</li>
           <li>dana terpotong tetapi transaksi berstatus gagal atau tidak tercatat;</li>
           <li>terjadi kesalahan sistem Sagara yang menyebabkan kerugian terverifikasi;</li>
+          <li>
+            pesanan yang dibayar melalui Sagara tidak dipenuhi atau tidak sesuai
+            kesepakatan merchant, setelah dikonfirmasi melalui koordinasi
+            pembeli, merchant, dan Sagara;
+          </li>
           <li>transaksi tidak sah yang terbukti bukan dilakukan oleh pemilik akun.</li>
         </ul>
         <p>
@@ -93,11 +118,13 @@ export function RefundPolicy() {
           <li>
             Kirim email ke{" "}
             <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> dengan
-            subjek <strong>[REFUND] - ID Transaksi</strong>.
+            subjek <strong>[REFUND] - Nomor Pesanan/ID Transaksi</strong>.
           </li>
           <li>
             Sertakan ID transaksi, tanggal dan nominal pembayaran, metode
-            pembayaran, serta bukti pembayaran (screenshot/struk).
+            pembayaran, serta bukti pembayaran (screenshot/struk). Untuk
+            produk fisik, sertakan foto produk bila rusak atau tidak sesuai
+            pesanan.
           </li>
           <li>
             Untuk transaksi tidak sah, sertakan kronologi dan bukti pendukung

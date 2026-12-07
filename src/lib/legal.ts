@@ -1,17 +1,34 @@
+export interface SocialLink {
+  label: string;
+  url: string;
+}
+
 /**
  * Identitas usaha & kontak resmi yang dipakai di seluruh halaman publik dan
  * dokumen legal. Ubah nilai di sini sebelum mengajukan verifikasi iPaymu.
+ *
+ * Field bertanda TODO wajib diisi dengan data nyata. Jangan mengarang NIB,
+ * nomor WhatsApp, alamat, atau akun media sosial: tim verifikasi iPaymu
+ * dapat menguji kanal kontak dan mencocokkan identitas usaha.
  */
 export const BUSINESS = {
   brand: "Sagara",
   legalName: "Sagara",
   entity: "Usaha perorangan",
+  // TODO: isi nama pemilik/penanggung jawab usaha sesuai KTP.
+  owner: "",
+  // TODO: isi Nomor Induk Berusaha (NIB) bila sudah ada; kosongkan jika belum.
+  nib: "",
+  // TODO: ganti dengan alamat operasional lengkap (jalan, nomor, kelurahan,
+  // kota, kode pos). "Jakarta, Indonesia" belum memenuhi syarat alamat usaha.
   address: "Jakarta, Indonesia",
   email: "halo@sagara.id",
   // TODO: ganti dengan nomor WhatsApp aktif sebelum submit verifikasi iPaymu.
   whatsapp: "+62 812-0000-0000",
   hours: "Senin–Jumat, 09.00–18.00 WIB",
   responseTime: "2×24 jam",
+  // TODO: isi media sosial resmi bila ada, mis. { label: "Instagram", url: "https://instagram.com/..." }.
+  socials: [] as SocialLink[],
   lastUpdated: "7 Desember 2026",
 };
 

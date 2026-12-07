@@ -757,6 +757,16 @@ export function Landing() {
             </a>
             <span>{BUSINESS.address}</span>
             <span>{BUSINESS.hours}</span>
+            {BUSINESS.socials.map((social) => (
+              <a
+                key={social.url}
+                href={social.url}
+                target="_blank"
+                rel="noreferrer"
+              >
+                {social.label}
+              </a>
+            ))}
           </div>
         </div>
         <div className="container footer__bottom">

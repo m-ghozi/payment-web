@@ -45,6 +45,10 @@ export function Terms() {
           sebuah {BUSINESS.entity.toLowerCase()} yang beroperasi di Indonesia.
         </p>
         <ul>
+          {BUSINESS.owner && (
+            <li>Nama pemilik/penanggung jawab: {BUSINESS.owner}</li>
+          )}
+          {BUSINESS.nib && <li>Nomor Induk Berusaha (NIB): {BUSINESS.nib}</li>}
           <li>Alamat operasional: {BUSINESS.address}</li>
           <li>
             Email resmi:{" "}
@@ -205,9 +209,11 @@ export function Terms() {
           . Kami akan merespons dalam {BUSINESS.responseTime}.
         </p>
         <p>
-          Kami berupaya menyelesaikan setiap sengketa secara musyawarah. Apabila
-          tidak tercapai kesepakatan, penyelesaian mengikuti hukum yang berlaku
-          di Republik Indonesia.
+          Kami berupaya menyelesaikan setiap sengketa secara musyawarah dalam
+          waktu {BUSINESS.responseTime} sejak keluhan diterima. Apabila tidak
+          tercapai kesepakatan, sengketa diselesaikan melalui Pengadilan Negeri
+          yang berwenang di wilayah hukum Republik Indonesia sesuai hukum yang
+          berlaku.
         </p>
       </section>
     </LegalLayout>

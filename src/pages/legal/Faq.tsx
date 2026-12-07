@@ -51,6 +51,12 @@ const ITEMS = [
           beroperasi di Indonesia dan menjalankan kegiatan usahanya sesuai
           peraturan perundang-undangan yang berlaku.
         </p>
+        {BUSINESS.nib && (
+          <p>
+            Usaha terdaftar dengan Nomor Induk Berusaha (NIB){" "}
+            <strong>{BUSINESS.nib}</strong>.
+          </p>
+        )}
         <p>
           Sagara tidak memfasilitasi produk atau jasa yang dilarang hukum,
           termasuk perjudian, narkotika, senjata ilegal, penipuan, pencucian
@@ -136,6 +142,19 @@ const ITEMS = [
           </li>
           <li>Alamat operasional: {BUSINESS.address}</li>
           <li>Jam layanan: {BUSINESS.hours}</li>
+          {BUSINESS.socials.length > 0 && (
+            <li>
+              Media sosial resmi:{" "}
+              {BUSINESS.socials.map((social, index) => (
+                <span key={social.url}>
+                  {index > 0 ? ", " : ""}
+                  <a href={social.url} target="_blank" rel="noreferrer">
+                    {social.label}
+                  </a>
+                </span>
+              ))}
+            </li>
+          )}
         </ul>
         <p>
           Kami berupaya membalas setiap pertanyaan dalam {BUSINESS.responseTime}{" "}
