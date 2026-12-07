@@ -15,13 +15,12 @@ export const BUSINESS = {
   brand: "Sagara",
   legalName: "Sagara",
   entity: "Usaha perorangan",
-  // TODO: isi nama pemilik/penanggung jawab usaha sesuai KTP.
-  owner: "",
-  // TODO: isi Nomor Induk Berusaha (NIB) bila sudah ada; kosongkan jika belum.
+  // Nama pemilik/penanggung jawab usaha.
+  owner: "M. Ghozi Syah Putra",
+  // Nomor Induk Berusaha (NIB) belum tersedia; kosongkan.
   nib: "",
-  // Alamat operasional. Lengkapi dengan jalan, nomor, kelurahan, dan kode pos
-  // bila tersedia agar sepenuhnya sesuai syarat verifikasi iPaymu.
-  address: "Kabupaten Tanah Datar, Sumatera Barat, Indonesia",
+  // Alamat operasional usaha.
+  address: "Balai Gadang Bawah, Luak, Lima Puluh Kota, Sumatera Barat, Indonesia",
   email: "shirolabsid@gmail.com",
   whatsapp: "089505258787",
   hours: "Senin–Jumat, 09.00–18.00 WIB",
