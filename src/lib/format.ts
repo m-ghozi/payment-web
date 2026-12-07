@@ -170,6 +170,7 @@ export const STATUS_META: Record<
   terlambat: { label: "Terlambat", variant: "danger" },
   "jatuh tempo": { label: "Jatuh tempo", variant: "danger" },
   dibatalkan: { label: "Dibatalkan", variant: "neutral" },
+  refund: { label: "Dana dikembalikan", variant: "warning" },
 };
 
 export async function copyText(text: string) {

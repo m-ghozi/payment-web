@@ -72,7 +72,12 @@ export interface Bill {
   paidAt?: string;
 }
 
-export type InvoiceStatus = "menunggu" | "jatuh tempo" | "lunas" | "dibatalkan";
+export type InvoiceStatus =
+  | "menunggu"
+  | "jatuh tempo"
+  | "lunas"
+  | "dibatalkan"
+  | "refund";
 
 export interface Invoice {
   id: string;
@@ -112,7 +117,7 @@ export interface Topup {
   method: string;
   methodLabel: string;
   vaNumber: string | null;
-  status: "menunggu" | "berhasil" | "kedaluwarsa";
+  status: "menunggu" | "berhasil" | "kedaluwarsa" | "refund";
   paymentReference?: string;
   paymentUrl?: string | null;
   paymentSessionId?: string | null;

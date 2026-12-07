@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { config } from "../config.js";
+import { computeSettlement } from "../finance.js";
 import { ipaymu } from "../services/ipaymu.js";
 import {
   addNotification,
@@ -37,9 +38,47 @@ function normalizeTransactionTime(value) {
 }
 
 /**
- * Helper untuk memproses notifikasi pembayaran yang berhasil
+ * Catat biaya layanan gateway sebagai transaksi keluar agar saldo akhir sama
+ * dengan dana bersih (paid_off) yang benar-benar diterima merchant.
  */
-export function applyPaymentSuccess({ referenceId, amount, paymentType, transactionTime, transactionId }) {
+function recordGatewayFee(userId, { fee, reference, targetKey, targetId, referenceId }) {
+  if (!fee || fee <= 0) return null;
+  return addTransaction(userId, {
+    type: "fee",
+    direction: "out",
+    title: `Biaya layanan iPaymu ${reference}`,
+    counterparty: "iPaymu Payment Gateway",
+    category: "biaya",
+    method: "iPaymu",
+    amount: fee,
+    status: "berhasil",
+    note: `Biaya gateway untuk ${reference}`,
+    reference,
+    meta: {
+      gateway: "ipaymu",
+      referenceId,
+      [targetKey]: targetId,
+    },
+  });
+}
+
+/**
+ * Helper untuk memproses notifikasi pembayaran yang berhasil.
+ *
+ * `paidOff` adalah dana bersih yang diterima merchant setelah biaya gateway.
+ * Saldo dikredit sebesar dana bersih, sedangkan selisihnya dicatat sebagai
+ * transaksi biaya sehingga ledger dan saldo tetap konsisten.
+ */
+export function applyPaymentSuccess({
+  referenceId,
+  amount,
+  paymentType,
+  transactionTime,
+  transactionId,
+  paidOff,
+  settlementStatus,
+  isEscrow,
+}) {
   const db = getDb();
 
   // 1. Cek apakah ini Invoice. Prioritaskan paymentReference (unik per sesi
@@ -56,14 +95,23 @@ export function applyPaymentSuccess({ referenceId, amount, paymentType, transact
       return { handled: true, type: "invoice", invoice, status: "ALREADY_PAID" };
     }
 
+    const settlement = computeSettlement({
+      amount: invoice.amount,
+      paidOff,
+    });
+
     invoice.status = "lunas";
     invoice.paidAt = transactionTime || nowIso();
     invoice.paymentMethod = paymentType || "iPaymu";
+    invoice.settledAmount = settlement.net;
+    invoice.gatewayFee = settlement.fee;
+    invoice.settlementStatus = settlementStatus || null;
+    invoice.isEscrow = Boolean(isEscrow);
     if (transactionId) invoice.paymentTrxId = String(transactionId);
 
     const account = getAccount(invoice.userId);
     if (account) {
-      account.balance += invoice.amount;
+      account.balance += settlement.net;
     }
 
     const transaction = addTransaction(invoice.userId, {
@@ -85,6 +133,14 @@ export function applyPaymentSuccess({ referenceId, amount, paymentType, transact
       },
     });
 
+    const feeTransaction = recordGatewayFee(invoice.userId, {
+      fee: settlement.fee,
+      reference: invoice.code,
+      targetKey: "invoiceId",
+      targetId: invoice.id,
+      referenceId,
+    });
+
     addNotification(invoice.userId, {
       title: "Invoice dibayar via iPaymu",
       body: `${invoice.code} sebesar ${formatIdr(invoice.amount)} telah dibayar oleh ${invoice.clientName}.`,
@@ -93,7 +149,15 @@ export function applyPaymentSuccess({ referenceId, amount, paymentType, transact
     });
 
     saveDb(db);
-    return { handled: true, type: "invoice", invoice, transactionId: transaction.id };
+    return {
+      handled: true,
+      type: "invoice",
+      invoice,
+      transactionId: transaction.id,
+      feeTransactionId: feeTransaction?.id,
+      creditedAmount: settlement.net,
+      gatewayFee: settlement.fee,
+    };
   }
 
   // 2. Cek apakah ini Topup
@@ -110,14 +174,23 @@ export function applyPaymentSuccess({ referenceId, amount, paymentType, transact
       return { handled: true, type: "topup", topup, status: "ALREADY_PAID" };
     }
 
+    const settlement = computeSettlement({
+      amount: topup.amount,
+      paidOff,
+    });
+
     topup.status = "berhasil";
     topup.paidAt = transactionTime || nowIso();
     topup.paymentMethod = paymentType || "iPaymu";
+    topup.settledAmount = settlement.net;
+    topup.gatewayFee = settlement.fee;
+    topup.settlementStatus = settlementStatus || null;
+    topup.isEscrow = Boolean(isEscrow);
     if (transactionId) topup.paymentTrxId = String(transactionId);
 
     const account = getAccount(topup.userId);
     if (account) {
-      account.balance += topup.amount;
+      account.balance += settlement.net;
       account.pending = db.topups
         .filter((item) => item.userId === topup.userId && item.status === "menunggu")
         .reduce((sum, item) => sum + item.amount, 0);
@@ -145,15 +218,122 @@ export function applyPaymentSuccess({ referenceId, amount, paymentType, transact
       });
     }
 
+    const feeTransaction = recordGatewayFee(topup.userId, {
+      fee: settlement.fee,
+      reference: `TOP-${topup.id.slice(-6).toUpperCase()}`,
+      targetKey: "topupId",
+      targetId: topup.id,
+      referenceId,
+    });
+
     addNotification(topup.userId, {
       title: "Top up iPaymu berhasil",
-      body: `Saldo Anda bertambah ${formatIdr(topup.amount)}.`,
+      body: `Saldo Anda bertambah ${formatIdr(settlement.net)}.`,
       type: "success",
       href: "/app/transaksi",
     });
 
     saveDb(db);
-    return { handled: true, type: "topup", topup, balance: account?.balance };
+    return {
+      handled: true,
+      type: "topup",
+      topup,
+      balance: account?.balance,
+      feeTransactionId: feeTransaction?.id,
+      creditedAmount: settlement.net,
+      gatewayFee: settlement.fee,
+    };
+  }
+
+  return { handled: false };
+}
+
+/**
+ * Proses pembalikan dana (refund) dari iPaymu. Idempoten: callback refund
+ * berulang tidak mengurangi saldo dua kali.
+ */
+export function applyPaymentRefund({ referenceId, transactionTime }) {
+  const db = getDb();
+  const invoice =
+    db.invoices.find((inv) => inv.paymentReference === referenceId) ||
+    findInvoiceByCode(referenceId) ||
+    db.invoices.find((inv) => referenceId.startsWith(`${inv.code}-`));
+
+  if (invoice) {
+    if (invoice.status === "refund") {
+      return { handled: true, type: "invoice", invoice, status: "ALREADY_REFUNDED" };
+    }
+    if (invoice.status !== "lunas") {
+      return { handled: false, type: "invoice", invoice, status: "NOT_PAID" };
+    }
+    const credited = Number(invoice.settledAmount ?? invoice.amount);
+    const account = getAccount(invoice.userId);
+    if (account) account.balance -= credited;
+    invoice.status = "refund";
+    invoice.refundedAt = transactionTime || nowIso();
+    addTransaction(invoice.userId, {
+      type: "refund",
+      direction: "out",
+      title: `Refund invoice ${invoice.code}`,
+      counterparty: invoice.clientName,
+      category: "refund",
+      method: invoice.paymentMethod || "iPaymu",
+      amount: credited,
+      status: "berhasil",
+      note: "Dana dikembalikan ke pembeli via iPaymu",
+      reference: invoice.code,
+      meta: { invoiceId: invoice.id, referenceId, gateway: "ipaymu" },
+    });
+    addNotification(invoice.userId, {
+      title: "Invoice direfund",
+      body: `${invoice.code} sebesar ${formatIdr(credited)} telah dikembalikan ke pembeli.`,
+      type: "info",
+      href: "/app/invoice",
+    });
+    saveDb(db);
+    return { handled: true, type: "invoice", invoice, status: "REFUNDED", refundedAmount: credited };
+  }
+
+  const topup = db.topups.find(
+    (item) =>
+      item.paymentReference === referenceId ||
+      item.id === referenceId ||
+      referenceId.startsWith(`${item.id}-`),
+  );
+
+  if (topup) {
+    if (topup.status === "refund") {
+      return { handled: true, type: "topup", topup, status: "ALREADY_REFUNDED" };
+    }
+    if (topup.status !== "berhasil") {
+      return { handled: false, type: "topup", topup, status: "NOT_PAID" };
+    }
+    const credited = Number(topup.settledAmount ?? topup.amount);
+    const account = getAccount(topup.userId);
+    if (account) account.balance -= credited;
+    topup.status = "refund";
+    topup.refundedAt = transactionTime || nowIso();
+    addTransaction(topup.userId, {
+      type: "refund",
+      direction: "out",
+      title: "Refund top up saldo",
+      counterparty: "iPaymu Payment Gateway",
+      category: "refund",
+      method: topup.paymentMethod || "iPaymu",
+      amount: credited,
+      status: "berhasil",
+      note: "Dana top up dikembalikan via iPaymu",
+      reference: `TOP-${topup.id.slice(-6).toUpperCase()}`,
+      meta: { topupId: topup.id, referenceId, gateway: "ipaymu" },
+    });
+    addNotification(topup.userId, {
+      title: "Top up direfund",
+      body: `Saldo Anda berkurang ${formatIdr(credited)} karena refund iPaymu.`,
+      type: "info",
+      href: "/app/transaksi",
+    });
+    saveDb(db);
+    return { handled: true, type: "topup", topup, status: "REFUNDED", refundedAmount: credited };
   }
 
   return { handled: false };
@@ -197,6 +377,25 @@ router.post(
         `[ipaymu-callback] Signature TIDAK VALID untuk reference_id: ${referenceId}`,
       );
       throw new HttpError(401, "Signature iPaymu tidak valid.");
+    }
+
+    // Refund membalik saldo; tidak divalidasi terhadap nominal tagihan karena
+    // payload refund dapat hanya membawa nominal yang dikembalikan.
+    const isRefund =
+      payload.is_refund === true ||
+      payload.is_refund === 1 ||
+      String(payload.is_refund) === "1" ||
+      String(payload.status || "").toLowerCase() === "refund";
+    if (isRefund) {
+      const result = applyPaymentRefund({
+        referenceId,
+        transactionTime: normalizeTransactionTime(payload.paid_at) || nowIso(),
+      });
+      console.log(
+        `[ipaymu-callback] Refund ${referenceId}: ${result.status || "UNHANDLED"}`,
+      );
+      res.json({ ok: true, status: "REFUND", result });
+      return;
     }
 
     // iPaymu mengirim `sub_total` sebagai nominal tagihan bersih, sedangkan
@@ -250,6 +449,9 @@ router.post(
         paymentType,
         transactionTime: normalizeTransactionTime(payload.paid_at) || nowIso(),
         transactionId: payload.trx_id || undefined,
+        paidOff: payload.paid_off,
+        settlementStatus: payload.settlement_status,
+        isEscrow: payload.is_escrow,
       });
 
       if (!result.handled) {

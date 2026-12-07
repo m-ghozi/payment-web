@@ -4,6 +4,21 @@ const asDate = (value) => new Date(value);
 const isSuccessful = (tx) => tx.status === "berhasil";
 const sum = (items) => items.reduce((total, item) => total + item.amount, 0);
 
+/**
+ * Hitung dana bersih merchant dari callback gateway.
+ * iPaymu mengirim `paid_off` (dana bersih setelah biaya) dan `fee`.
+ * Jika `paid_off` tidak ada/tidak masuk akal, kembalikan nilai bruto.
+ */
+export function computeSettlement({ amount, paidOff }) {
+  const gross = Math.max(0, Math.round(Number(amount) || 0));
+  const received = Number(paidOff);
+  if (!Number.isFinite(received) || received <= 0 || received > gross) {
+    return { gross, net: gross, fee: 0 };
+  }
+  const net = Math.round(received);
+  return { gross, net, fee: Math.max(0, gross - net) };
+}
+
 function rangeStats(transactions, from, to) {
   const inRange = transactions.filter((tx) => {
     const date = asDate(tx.createdAt);

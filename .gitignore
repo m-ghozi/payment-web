@@ -10,3 +10,4 @@ server/data/store.json
 .tmp
 .srv
 testfile.txt
+server/data/backups/

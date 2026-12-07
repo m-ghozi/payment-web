@@ -77,7 +77,7 @@ router.post(
     const payload = validate(checkoutSchema, req.body || {});
     const db = getDb();
     const invoice = findInvoiceByCode(req.params.code);
-    if (!invoice || invoice.status === "dibatalkan") {
+    if (!invoice || invoice.status === "dibatalkan" || invoice.status === "refund") {
       throw new HttpError(404, "Invoice tidak ditemukan.");
     }
     if (invoice.status === "lunas") {
@@ -136,6 +136,7 @@ router.get(
             amount: invoice.amount,
             paymentType: statusRes.paymentType || "iPaymu",
             transactionTime: statusRes.paidAt || nowIso(),
+            paidOff: statusRes.paidOff,
           });
         }
         res.json({ status: invoice.status, invoice, gatewayStatus: statusRes });

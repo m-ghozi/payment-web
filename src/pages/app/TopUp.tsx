@@ -89,6 +89,13 @@ export function TopUp() {
     queryFn: api.topups.list,
   });
 
+  const { data: appConfig } = useQuery({
+    queryKey: ["app-config"],
+    queryFn: api.public.appConfig,
+    staleTime: 5 * 60 * 1000,
+  });
+  const simulatorEnabled = appConfig?.simulatorEnabled ?? false;
+
   const pending = topups?.find((item) => item.status === "menunggu") || null;
   const countdown = useCountdown(pending?.expiresAt);
 
@@ -409,7 +416,15 @@ export function TopUp() {
                       <td className="muted">{formatDateTime(item.createdAt)}</td>
                       <td>
                         <StatusBadge
-                          status={item.status === "berhasil" ? "berhasil" : item.status === "kedaluwarsa" ? "gagal" : "menunggu"}
+                          status={
+                            item.status === "berhasil"
+                              ? "berhasil"
+                              : item.status === "kedaluwarsa"
+                                ? "gagal"
+                                : item.status === "refund"
+                                  ? "refund"
+                                  : "menunggu"
+                          }
                           label={item.status}
                         />
                       </td>
@@ -470,15 +485,17 @@ export function TopUp() {
                 {payGateway.isPending ? "Menghubungkan iPaymu…" : "Buka halaman pembayaran iPaymu"}
               </button>
 
-              <button
-                className="btn btn--block btn--outline"
-                type="button"
-                disabled={simulate.isPending}
-                onClick={() => simulate.mutate(activeTopup.id)}
-              >
-                {simulate.isPending ? <Spinner /> : <CheckCircle2 size={17} />}
-                {simulate.isPending ? "Memproses…" : "Simulasikan pembayaran langsung"}
-              </button>
+              {simulatorEnabled && (
+                <button
+                  className="btn btn--block btn--outline"
+                  type="button"
+                  disabled={simulate.isPending}
+                  onClick={() => simulate.mutate(activeTopup.id)}
+                >
+                  {simulate.isPending ? <Spinner /> : <CheckCircle2 size={17} />}
+                  {simulate.isPending ? "Memproses…" : "Simulasikan pembayaran langsung"}
+                </button>
+              )}
             </div>
           </div>
         )}
