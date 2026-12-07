@@ -68,7 +68,7 @@ export function AuthLayout({
         </div>
         <div className="auth__aside-foot">
           <ShieldCheck size={16} />
-          <span>Dipercaya 2.400+ bisnis Indonesia</span>
+          <span>Pembayaran diproses aman melalui iPaymu</span>
           <Link to="/" aria-label="Kembali ke beranda">
             <ArrowUpRight size={16} />
           </Link>
@@ -83,6 +83,15 @@ export function AuthLayout({
           <h1>{heading}</h1>
           <p className="auth__intro">{intro}</p>
           {children}
+          <p className="auth__legal">
+            <Link to="/faq">FAQ</Link>
+            <span>·</span>
+            <Link to="/syarat-ketentuan">Syarat &amp; Ketentuan</Link>
+            <span>·</span>
+            <Link to="/kebijakan-refund">Kebijakan Refund</Link>
+            <span>·</span>
+            <Link to="/kebijakan-privasi">Kebijakan Privasi</Link>
+          </p>
         </div>
       </section>
     </main>

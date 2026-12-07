@@ -19,6 +19,10 @@ import { Cards } from "./pages/app/Cards";
 import { Settings } from "./pages/app/Settings";
 import { Notifications } from "./pages/app/Notifications";
 import { Help } from "./pages/app/Help";
+import { Faq } from "./pages/legal/Faq";
+import { Terms } from "./pages/legal/Terms";
+import { RefundPolicy } from "./pages/legal/RefundPolicy";
+import { PrivacyPolicy } from "./pages/legal/PrivacyPolicy";
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -54,6 +58,10 @@ export default function App() {
           }
         />
         <Route path="/i/:code" element={<InvoicePublic />} />
+        <Route path="/faq" element={<Faq />} />
+        <Route path="/syarat-ketentuan" element={<Terms />} />
+        <Route path="/kebijakan-refund" element={<RefundPolicy />} />
+        <Route path="/kebijakan-privasi" element={<PrivacyPolicy />} />
         <Route
           path="/app"
           element={

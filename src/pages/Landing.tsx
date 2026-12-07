@@ -12,7 +12,6 @@ import {
   ReceiptText,
   Send,
   ShieldCheck,
-  Star,
   X,
   Zap,
 } from "lucide-react";
@@ -22,6 +21,7 @@ import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { usePageMeta } from "../lib/hooks";
 import { formatIDR } from "../lib/format";
+import { BUSINESS, whatsappUrl } from "../lib/legal";
 
 const NAV = [
   { label: "Produk", href: "#produk" },
@@ -31,12 +31,12 @@ const NAV = [
 ];
 
 const CLIENTS = [
-  "NUSARETAIL",
-  "Batik Laras",
-  "KOPI KITA",
-  "SEREH studio",
-  "Rumah Kayu",
-  "Pasar Pagi",
+  "QRIS",
+  "Virtual Account",
+  "GoPay",
+  "OVO",
+  "DANA",
+  "ShopeePay",
 ];
 
 const PLANS = [
@@ -129,10 +129,10 @@ const STEPS = [
 ];
 
 const METRICS = [
-  { value: "Rp 1,2 T", label: "Volume transaksi diproses" },
-  { value: "2.400+", label: "Bisnis aktif setiap bulan" },
-  { value: "99,98%", label: "Ketersediaan layanan" },
-  { value: "< 3 mnt", label: "Rata-rata onboarding" },
+  { value: "3", label: "Metode pembayaran utama" },
+  { value: "1–5 mnt", label: "Verifikasi Virtual Account" },
+  { value: "24/7", label: "Akses dashboard & invoice" },
+  { value: "IDR", label: "Transaksi dalam Rupiah" },
 ];
 
 export function Landing() {
@@ -269,21 +269,13 @@ export function Landing() {
                 </div>
               </Reveal>
               <Reveal delay={3}>
-                <div className="hero__proof">
-                  <div className="avatar-stack" aria-hidden="true">
-                    <span>RP</span>
-                    <span>NS</span>
-                    <span>AS</span>
-                    <span>+2k</span>
-                  </div>
+                <div className="hero__proof hero__proof--trust">
+                  <span className="hero__proof-icon">
+                    <ShieldCheck size={18} />
+                  </span>
                   <div>
-                    <div className="hero__stars">
-                      {Array.from({ length: 5 }).map((_, index) => (
-                        <Star key={index} size={11} fill="currentColor" strokeWidth={0} />
-                      ))}
-                      4,9/5
-                    </div>
-                    <p>Dipercaya 2.400+ bisnis di seluruh Indonesia</p>
+                    <strong>QRIS · Virtual Account · E-Wallet</strong>
+                    <p>Pembayaran diproses aman melalui iPaymu</p>
                   </div>
                 </div>
               </Reveal>
@@ -372,7 +364,7 @@ export function Landing() {
 
         <section className="clients">
           <div className="container clients__inner">
-            <p>Dipakai oleh tim keuangan di</p>
+            <p>Pembayaran yang didukung melalui iPaymu</p>
             <div className="clients__logos">
               {CLIENTS.map((client) => (
                 <span key={client}>{client}</span>
@@ -589,30 +581,6 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="section stories">
-          <div className="container">
-            <Reveal className="quote-card">
-              <div className="quote-card__mark">“</div>
-              <blockquote className="display">
-                Dulu kami cek saldo di tiga aplikasi dan tetap bingung. Sekarang
-                semua jelas. Kami tahu persis uang masuk hari ini dan tagihan
-                mana yang perlu diselesaikan.
-              </blockquote>
-              <div className="quote-card__author">
-                <span className="quote-card__avatar">DP</span>
-                <div>
-                  <strong>Dewi Puspitasari</strong>
-                  <span>Pendiri, Batik Laras</span>
-                </div>
-                <div className="quote-card__stat">
-                  <strong>+32%</strong>
-                  <span>peningkatan arus kas 6 bulan</span>
-                </div>
-              </div>
-            </Reveal>
-          </div>
-        </section>
-
         <section className="section pricing" id="harga">
           <div className="container">
             <Reveal className="section-head section-head--center">
@@ -703,7 +671,7 @@ export function Landing() {
                 Belum menemukan jawabannya? Tim kami siap membantu via
                 aplikasi atau email.
               </p>
-              <Link to="/bantuan" className="text-link">
+              <Link to="/faq" className="text-link">
                 Pusat bantuan <ArrowUpRight size={15} />
               </Link>
             </Reveal>
@@ -764,11 +732,6 @@ export function Landing() {
               Ruang kerja keuangan untuk bisnis Indonesia. Lebih sedikit
               sibuk, lebih banyak mengerti.
             </p>
-            <div className="footer__socials">
-              <span>IG</span>
-              <span>LI</span>
-              <span>X</span>
-            </div>
           </div>
           <div className="footer__col">
             <h4>Produk</h4>
@@ -781,18 +744,25 @@ export function Landing() {
             <h4>Perusahaan</h4>
             <a href="#cara-kerja">Cara kerja</a>
             <a href="#harga">Harga</a>
-            <Link to="/bantuan">Bantuan</Link>
-            <a href="#faq">FAQ</a>
+            <Link to="/faq">FAQ</Link>
+            <Link to="/syarat-ketentuan">Syarat &amp; Ketentuan</Link>
+            <Link to="/kebijakan-refund">Kebijakan Refund</Link>
+            <Link to="/kebijakan-privasi">Kebijakan Privasi</Link>
           </div>
           <div className="footer__col">
             <h4>Hubungi</h4>
-            <span>halo@sagara.id</span>
-            <span>Jakarta, Indonesia</span>
-            <span>Sen–Jum · 09.00–18.00</span>
+            <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
+            <a href={whatsappUrl()} target="_blank" rel="noreferrer">
+              WhatsApp
+            </a>
+            <span>{BUSINESS.address}</span>
+            <span>{BUSINESS.hours}</span>
           </div>
         </div>
         <div className="container footer__bottom">
-          <span>© {new Date().getFullYear()} Sagara. Dibuat untuk bisnis yang bergerak.</span>
+          <span>
+            © {new Date().getFullYear()} {BUSINESS.brand} · {BUSINESS.entity}
+          </span>
           <span>
             <ShieldCheck size={14} /> Data terlindungi <i>·</i> <Zap size={14} /> Selalu cepat
           </span>

@@ -14,6 +14,7 @@ import "./styles/landing.css";
 import "./styles/auth.css";
 import "./styles/app.css";
 import "./styles/invoice.css";
+import "./styles/legal.css";
 
 import { AuthProvider } from "./contexts/AuthContext";
 import { ToastProvider } from "./contexts/ToastContext";

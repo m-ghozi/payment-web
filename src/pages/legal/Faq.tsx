@@ -1,0 +1,263 @@
+import { Link } from "react-router-dom";
+import {
+  BadgeCheck,
+  CreditCard,
+  HelpCircle,
+  LockKeyhole,
+  Mail,
+  MessageCircle,
+  ReceiptText,
+  ShieldCheck,
+} from "lucide-react";
+import { LegalLayout } from "./LegalLayout";
+import { usePageMeta } from "../../lib/hooks";
+import { BUSINESS, whatsappUrl } from "../../lib/legal";
+
+const ITEMS = [
+  {
+    id: "layanan",
+    icon: ReceiptText,
+    q: "Apa layanan yang disediakan oleh Sagara?",
+    a: (
+      <>
+        <p>
+          Sagara adalah ruang kerja keuangan berbasis web untuk usaha kecil dan
+          menengah di Indonesia. Melalui satu dashboard, pelaku usaha dapat:
+        </p>
+        <ul>
+          <li>
+            menerima pembayaran dari pelanggan melalui QRIS, Virtual Account,
+            dan e-wallet yang diproses oleh iPaymu;
+          </li>
+          <li>membuat, mengirim, dan memantau invoice beserta tautan pembayaran publik;</li>
+          <li>mencatat pemasukan, pengeluaran, tagihan, dan arus kas;</li>
+          <li>melihat analitik serta mengekspor data transaksi untuk pembukuan.</li>
+        </ul>
+        <p>
+          Manfaat utamanya: pemilik usaha tidak perlu berpindah-pindah aplikasi
+          untuk menagih, menerima pembayaran, dan memantau arus kas.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "legalitas",
+    icon: BadgeCheck,
+    q: "Apakah layanan atau produk yang ditawarkan Sagara legal?",
+    a: (
+      <>
+        <p>
+          Sagara dijalankan sebagai <strong>{BUSINESS.entity}</strong> yang
+          beroperasi di Indonesia dan menjalankan kegiatan usahanya sesuai
+          peraturan perundang-undangan yang berlaku.
+        </p>
+        <p>
+          Sagara tidak memfasilitasi produk atau jasa yang dilarang hukum,
+          termasuk perjudian, narkotika, senjata ilegal, penipuan, pencucian
+          uang, dan pinjaman ilegal. Pengguna wajib menggunakan layanan untuk
+          kegiatan usaha yang sah.
+        </p>
+        <p>
+          Dokumen identitas usaha dapat diminta melalui{" "}
+          <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a> untuk
+          keperluan verifikasi.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "cara-pakai",
+    icon: HelpCircle,
+    q: "Bagaimana cara melakukan pemesanan atau menggunakan layanan?",
+    a: (
+      <>
+        <p>Untuk mulai menggunakan Sagara:</p>
+        <ol>
+          <li>Buka halaman Daftar dan buat akun dengan email aktif.</li>
+          <li>Isi identitas usaha pada menu Pengaturan.</li>
+          <li>Buat invoice baru atau mulai top up saldo dari dashboard.</li>
+          <li>
+            Pilih metode pembayaran (QRIS, Virtual Account, atau e-wallet), lalu
+            selesaikan pembayaran pada halaman iPaymu yang muncul.
+          </li>
+          <li>
+            Status pembayaran diperbarui otomatis dan bukti transaksi tersedia
+            di halaman Transaksi.
+          </li>
+        </ol>
+        <p>
+          Pelanggan yang menerima invoice tidak perlu memiliki akun Sagara.
+          Cukup buka tautan invoice, isi nama dan email, pilih metode
+          pembayaran, lalu bayar melalui halaman iPaymu.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "data",
+    icon: LockKeyhole,
+    q: "Bagaimana Sagara melindungi data pelanggan?",
+    a: (
+      <>
+        <p>
+          Sagara berkomitmen menjaga kerahasiaan dan keamanan data pelanggan.
+          Kata sandi disimpan dalam bentuk hash, sesi login memakai token
+          bertanda tangan, dan akses ke data dibatasi sesuai akun pengguna.
+        </p>
+        <p>
+          Data yang dikumpulkan meliputi identitas akun, data usaha, data
+          transaksi, serta data pelanggan yang dicantumkan pada invoice. Data
+          tersebut digunakan untuk menjalankan layanan, memproses pembayaran
+          melalui iPaymu, dan memenuhi kewajiban hukum.
+        </p>
+        <p>
+          Sagara tidak menjual data pelanggan. Penjelasan lengkap tersedia pada{" "}
+          <Link to="/kebijakan-privasi">Kebijakan Privasi</Link> kami.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "kontak",
+    icon: Mail,
+    q: "Bagaimana pelanggan dapat menghubungi Sagara?",
+    a: (
+      <>
+        <p>Tim Sagara dapat dihubungi melalui kanal resmi berikut:</p>
+        <ul>
+          <li>
+            Email: <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>
+          </li>
+          <li>
+            WhatsApp:{" "}
+            <a href={whatsappUrl()} target="_blank" rel="noreferrer">
+              {BUSINESS.whatsapp}
+            </a>
+          </li>
+          <li>Alamat operasional: {BUSINESS.address}</li>
+          <li>Jam layanan: {BUSINESS.hours}</li>
+        </ul>
+        <p>
+          Kami berupaya membalas setiap pertanyaan dalam {BUSINESS.responseTime}{" "}
+          pada hari kerja.
+        </p>
+      </>
+    ),
+  },
+  {
+    id: "metode",
+    icon: CreditCard,
+    q: "Metode pembayaran apa saja yang diterima?",
+    a: (
+      <p>
+        Pembayaran diproses melalui iPaymu dan mendukung QRIS, Virtual Account
+        berbagai bank, serta e-wallet seperti GoPay, OVO, DANA, ShopeePay, dan
+        LinkAja. Metode yang tersedia dapat berbeda tergantung kebijakan
+        penyedia pembayaran dan jenis transaksi.
+      </p>
+    ),
+  },
+  {
+    id: "waktu",
+    icon: ShieldCheck,
+    q: "Berapa lama pembayaran diverifikasi?",
+    a: (
+      <p>
+        Pembayaran QRIS dan e-wallet umumnya tercatat segera setelah pembayaran
+        berhasil. Virtual Account dan transfer bank diverifikasi otomatis
+        dalam 1–5 menit. Status terbaru dapat dilihat pada halaman Transaksi
+        atau halaman invoice publik.
+      </p>
+    ),
+  },
+  {
+    id: "refund",
+    icon: ReceiptText,
+    q: "Bagaimana kebijakan refund Sagara?",
+    a: (
+      <p>
+        Refund diberikan untuk transaksi yang gagal namun terlanjur terpotong,
+        pembayaran ganda, atau kesalahan sistem yang terverifikasi. Refund
+        tidak berlaku untuk perubahan pikiran atau layanan yang sudah
+        diselesaikan. Ketentuan lengkap ada pada{" "}
+        <Link to="/kebijakan-refund">Kebijakan Refund</Link>.
+      </p>
+    ),
+  },
+  {
+    id: "dana",
+    icon: ShieldCheck,
+    q: "Apakah Sagara menyimpan atau mengelola dana pelanggan?",
+    a: (
+      <p>
+        Sagara bukan bank dan tidak menyimpan dana pelanggan. Pembayaran
+        diproses oleh iPaymu sebagai penyedia jasa pembayaran yang berizin,
+        kemudian diteruskan ke rekening usaha sesuai ketentuan penyedia
+        pembayaran. Saldo di dashboard Sagara adalah catatan transaksi usaha,
+        bukan rekening simpanan.
+      </p>
+    ),
+  },
+  {
+    id: "biaya",
+    icon: CreditCard,
+    q: "Apakah ada biaya layanan?",
+    a: (
+      <p>
+        Paket dasar Sagara dapat digunakan tanpa biaya langganan. Biaya layanan
+        pembayaran (payment gateway) mengikuti ketentuan iPaymu dan umumnya
+        dibebankan kepada pembeli pada saat pembayaran. Rincian biaya selalu
+        ditampilkan pada halaman pembayaran sebelum transaksi diselesaikan.
+      </p>
+    ),
+  },
+];
+
+export function Faq() {
+  usePageMeta(
+    "FAQ — Sagara",
+    "Pertanyaan yang sering diajukan tentang layanan, pembayaran, keamanan data, dan kontak Sagara.",
+  );
+
+  return (
+    <LegalLayout
+      eyebrow="Pusat bantuan"
+      title="Pertanyaan yang sering diajukan"
+      description="Penjelasan singkat tentang layanan Sagara, proses pembayaran, keamanan data, dan cara menghubungi kami."
+    >
+      <p className="legal__lead">
+        Halaman ini menjelaskan layanan Sagara secara terbuka agar pelanggan dan
+        mitra pembayaran dapat memahami cara kami beroperasi.
+      </p>
+
+      <div className="legal__faq">
+        {ITEMS.map(({ id, icon: Icon, q, a }) => (
+          <section className="legal__faq-item" id={id} key={id}>
+            <div className="legal__faq-icon">
+              <Icon size={18} />
+            </div>
+            <div>
+              <h2>{q}</h2>
+              <div className="legal__prose">{a}</div>
+            </div>
+          </section>
+        ))}
+      </div>
+
+      <div className="legal__callout">
+        <MessageCircle size={18} />
+        <div>
+          <strong>Belum menemukan jawaban?</strong>
+          <p>
+            Hubungi <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>{" "}
+            atau{" "}
+            <a href={whatsappUrl()} target="_blank" rel="noreferrer">
+              WhatsApp {BUSINESS.whatsapp}
+            </a>
+            . Kami melayani {BUSINESS.hours}.
+          </p>
+        </div>
+      </div>
+    </LegalLayout>
+  );
+}

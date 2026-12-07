@@ -114,7 +114,7 @@ export function Login() {
           <label className="field__label" htmlFor="password">
             Kata sandi
             <span>
-              <Link to="/#faq">Butuh bantuan?</Link>
+              <Link to="/faq">Butuh bantuan?</Link>
             </span>
           </label>
           <div className="input-group">

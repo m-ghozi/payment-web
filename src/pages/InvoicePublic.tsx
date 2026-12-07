@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useParams } from "react-router-dom";
+import { Link, useParams } from "react-router-dom";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
@@ -414,6 +414,11 @@ export function InvoicePublic() {
 
       <footer className="invoice-public__footer">
         <span>Dibuat dengan Sagara</span>
+        <nav className="invoice-public__legal" aria-label="Kebijakan Sagara">
+          <Link to="/syarat-ketentuan">Syarat &amp; Ketentuan</Link>
+          <Link to="/kebijakan-refund">Kebijakan Refund</Link>
+          <Link to="/kebijakan-privasi">Kebijakan Privasi</Link>
+        </nav>
         <span><ShieldCheck size={14} /> Transaksi terlindungi</span>
       </footer>
     </main>

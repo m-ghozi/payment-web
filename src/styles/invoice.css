@@ -323,6 +323,22 @@
   gap: 6px;
 }
 
+.invoice-public__legal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+}
+
+.invoice-public__legal a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.invoice-public__legal a:hover {
+  color: var(--ink);
+}
+
 /* 404 */
 
 .not-found {
