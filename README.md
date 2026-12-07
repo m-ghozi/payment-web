@@ -123,6 +123,14 @@ URL callback yang didaftarkan di iPaymu Dashboard (Integration → Setting → C
 
 > Mode Production iPaymu mewajibkan IP server dan domain terdaftar di dashboard iPaymu.
 
+### Menjalankan Production
+
+- Jalankan dengan `NODE_ENV=production` dan `npm start` (setelah `npm run build`), bukan `npm run dev`.
+- `JWT_SECRET` **wajib** diganti dengan nilai acak; server menolak start jika masih memakai default.
+- Isi `PUBLIC_URL` dengan URL publik HTTPS dan `IPAYMU_IS_PRODUCTION=true` beserta kredensial production.
+- Login demo (`/api/auth/demo`, `/api/auth/demo-credentials`) dan simulator callback (`/api/webhooks/ipaymu/simulate`) **otomatis nonaktif** di production.
+- Store data berada di `server/data/store.json` (atau `DATA_DIR`). Lakukan backup rutin dan jangan jalankan lebih dari satu instance yang menulis file yang sama.
+
 ## Struktur
 
 ```

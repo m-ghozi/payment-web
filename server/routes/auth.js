@@ -46,6 +46,12 @@ router.post(
   "/register",
   asyncHandler(async (req, res) => {
     const payload = validate(registerSchema, req.body);
+    if (
+      config.isProduction &&
+      payload.email === config.demoEmail.toLowerCase()
+    ) {
+      throw new HttpError(409, "Email tidak dapat digunakan.");
+    }
     const db = getDb();
     const exists = db.users.some(
       (user) => user.email.toLowerCase() === payload.email,
@@ -112,6 +118,12 @@ router.post(
     const user = db.users.find(
       (item) => item.email.toLowerCase() === payload.email,
     );
+    if (
+      config.isProduction &&
+      (user?.id === "usr_demo" || user?.email === config.demoEmail.toLowerCase())
+    ) {
+      throw new HttpError(401, "Email atau kata sandi tidak sesuai.");
+    }
     if (!user || !(await bcrypt.compare(payload.password, user.passwordHash))) {
       throw new HttpError(401, "Email atau kata sandi tidak sesuai.");
     }
@@ -124,6 +136,9 @@ router.post(
 router.post(
   "/demo",
   asyncHandler(async (_req, res) => {
+    if (config.isProduction) {
+      throw new HttpError(404, "Endpoint tidak ditemukan.", "NOT_FOUND");
+    }
     const user = getDb().users.find(
       (item) => item.email.toLowerCase() === config.demoEmail,
     );
@@ -159,6 +174,9 @@ router.get(
 router.get(
   "/demo-credentials",
   asyncHandler(async (_req, res) => {
+    if (config.isProduction) {
+      throw new HttpError(404, "Endpoint tidak ditemukan.", "NOT_FOUND");
+    }
     res.json({
       email: config.demoEmail,
       password: config.demoPassword,

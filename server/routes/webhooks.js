@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { config } from "../config.js";
 import { ipaymu } from "../services/ipaymu.js";
 import {
   addNotification,
@@ -41,14 +42,13 @@ function normalizeTransactionTime(value) {
 export function applyPaymentSuccess({ referenceId, amount, paymentType, transactionTime, transactionId }) {
   const db = getDb();
 
-  // 1. Cek apakah ini Invoice
+  // 1. Cek apakah ini Invoice. Prioritaskan paymentReference (unik per sesi
+  // checkout), lalu kode invoice.
   const invoice =
+    db.invoices.find((inv) => inv.paymentReference === referenceId) ||
     findInvoiceByCode(referenceId) ||
-    db.invoices.find(
-      (inv) =>
-        inv.code === referenceId ||
-        referenceId.startsWith(inv.code) ||
-        inv.paymentReference === referenceId,
+    db.invoices.find((inv) =>
+      referenceId.startsWith(`${inv.code}-`),
     );
 
   if (invoice) {
@@ -99,9 +99,9 @@ export function applyPaymentSuccess({ referenceId, amount, paymentType, transact
   // 2. Cek apakah ini Topup
   const topup = db.topups.find(
     (item) =>
-      item.id === referenceId ||
       item.paymentReference === referenceId ||
-      referenceId.startsWith(item.id) ||
+      item.id === referenceId ||
+      referenceId.startsWith(`${item.id}-`) ||
       (item.reference && referenceId.includes(item.reference)),
   );
 
@@ -162,20 +162,16 @@ export function applyPaymentSuccess({ referenceId, amount, paymentType, transact
 function findPaymentTarget(referenceId) {
   const db = getDb();
   const invoice =
+    db.invoices.find((inv) => inv.paymentReference === referenceId) ||
     findInvoiceByCode(referenceId) ||
-    db.invoices.find(
-      (inv) =>
-        inv.code === referenceId ||
-        referenceId.startsWith(inv.code) ||
-        inv.paymentReference === referenceId,
-    );
+    db.invoices.find((inv) => referenceId.startsWith(`${inv.code}-`));
   if (invoice) return { type: "invoice", target: invoice };
 
   const topup = db.topups.find(
     (item) =>
-      item.id === referenceId ||
       item.paymentReference === referenceId ||
-      referenceId.startsWith(item.id),
+      item.id === referenceId ||
+      referenceId.startsWith(`${item.id}-`),
   );
   if (topup) return { type: "topup", target: topup };
   return null;
@@ -264,9 +260,9 @@ router.post(
     } else if (normalized === "EXPIRED" || normalized === "CANCELLED" || normalized === "FAILED") {
       const topup = db.topups.find(
         (item) =>
-          item.id === referenceId ||
           item.paymentReference === referenceId ||
-          referenceId.startsWith(item.id),
+          item.id === referenceId ||
+          referenceId.startsWith(`${item.id}-`),
       );
       if (topup && topup.status === "menunggu") {
         topup.status = normalized === "EXPIRED" ? "kedaluwarsa" : "dibatalkan";
@@ -280,12 +276,17 @@ router.post(
 );
 
 /**
- * Simulator Callback (untuk testing lokal tanpa callback eksternal)
+ * Simulator Callback (untuk testing lokal tanpa callback eksternal).
+ * SECURITY: tidak pernah aktif di production — endpoint ini dapat menandai
+ * invoice/top up lunas tanpa pembayaran.
  * Endpoint: POST /api/webhooks/ipaymu/simulate
  */
 router.post(
   "/ipaymu/simulate",
   asyncHandler(async (req, res) => {
+    if (config.isProduction) {
+      throw new HttpError(404, "Endpoint tidak ditemukan.", "NOT_FOUND");
+    }
     const {
       referenceId,
       orderId,

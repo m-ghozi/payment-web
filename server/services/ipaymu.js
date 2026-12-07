@@ -127,6 +127,13 @@ export const ipaymu = {
     expiredHours = 24,
   }) {
     if (!this.isConfigured()) {
+      if (config.isProduction) {
+        throw new HttpError(
+          503,
+          "Payment gateway iPaymu belum dikonfigurasi. Hubungi administrator.",
+          "IPAYMU_NOT_CONFIGURED",
+        );
+      }
       return {
         referenceId,
         sessionId: null,

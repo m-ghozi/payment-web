@@ -46,6 +46,10 @@ export function requireAuth(req, _res, next) {
       next(new HttpError(401, "Sesi tidak valid.", "UNAUTHENTICATED"));
       return;
     }
+    if (config.isProduction && user.id === "usr_demo") {
+      next(new HttpError(401, "Sesi demo tidak tersedia.", "UNAUTHENTICATED"));
+      return;
+    }
     req.user = user;
     req.userId = user.id;
     next();

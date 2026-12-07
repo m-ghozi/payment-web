@@ -66,21 +66,35 @@ router.get(
   }),
 );
 
+/**
+ * Nomor invoice harus unik secara global karena halaman publik dan callback
+ * iPaymu hanya memakai `code` (tanpa userId). Penomoran per-user menyebabkan
+ * dua merchant mendapat kode yang sama dan pembayaran masuk ke invoice salah.
+ */
+export function nextInvoiceCode(db, year = new Date().getFullYear()) {
+  const prefix = `INV-${year}-`;
+  const used = new Set(db.invoices.map((invoice) => invoice.code));
+  const numbers = db.invoices
+    .map((invoice) => invoice.code)
+    .filter((code) => code.startsWith(prefix))
+    .map((code) => Number(code.slice(prefix.length)))
+    .filter((value) => Number.isFinite(value));
+  let next = (numbers.length ? Math.max(...numbers) : 142) + 1;
+  while (used.has(`${prefix}${String(next).padStart(4, "0")}`)) {
+    next += 1;
+  }
+  return `${prefix}${String(next).padStart(4, "0")}`;
+}
+
 router.post(
   "/",
   asyncHandler(async (req, res) => {
     const payload = validate(invoiceSchema, req.body);
     const db = getDb();
-    const year = new Date().getFullYear();
-    const numbers = db.invoices
-      .filter((invoice) => invoice.userId === req.userId)
-      .map((invoice) => Number(invoice.code.split("-").at(-1)))
-      .filter((value) => Number.isFinite(value));
-    const next = (numbers.length ? Math.max(...numbers) : 142) + 1;
     const invoice = {
       id: uid("inv"),
       userId: req.userId,
-      code: `INV-${year}-${String(next).padStart(4, "0")}`,
+      code: nextInvoiceCode(db),
       clientName: payload.clientName,
       clientEmail: payload.clientEmail || "",
       description: payload.description,

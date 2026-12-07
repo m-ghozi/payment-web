@@ -269,6 +269,11 @@ export interface PaymentGatewayConfig {
   isProduction: boolean;
 }
 
+export interface AppConfig {
+  demoEnabled: boolean;
+  simulatorEnabled: boolean;
+}
+
 export interface CheckoutSessionResponse {
   url: string | null;
   referenceId: string;

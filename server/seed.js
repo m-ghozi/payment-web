@@ -348,6 +348,27 @@ function generateTransactions() {
   return generated;
 }
 
+export function createEmptyData() {
+  return {
+    meta: {
+      version: 1,
+      seededAt: new Date().toISOString(),
+      currency: "IDR",
+    },
+    users: [],
+    accounts: [],
+    transactions: [],
+    contacts: [],
+    bills: [],
+    invoices: [],
+    cards: [],
+    topups: [],
+    notifications: [],
+    auditLogs: [],
+    paymentLogs: [],
+  };
+}
+
 export function createSeedData() {
   const demoUser = {
     id: "usr_demo",
