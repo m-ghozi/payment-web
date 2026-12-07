@@ -8,21 +8,19 @@ import compression from "compression";
 import cookieParser from "cookie-parser";
 import rateLimit from "express-rate-limit";
 import { config } from "./config.js";
-import { getDb } from "./store.js";
-import { HttpError } from "./utils.js";
+import { getDb, migrateDb } from "./store.js";
+import { HttpError, LEGACY_DEMO_EMAIL, LEGACY_DEMO_ID } from "./utils.js";
 import authRoutes from "./routes/auth.js";
 import overviewRoutes from "./routes/overview.js";
 import transactionRoutes from "./routes/transactions.js";
-import transferRoutes from "./routes/transfers.js";
-import topupRoutes from "./routes/topups.js";
-import billRoutes from "./routes/bills.js";
 import invoiceRoutes from "./routes/invoices.js";
 import publicRoutes from "./routes/public.js";
 import analyticsRoutes from "./routes/analytics.js";
-import cardRoutes from "./routes/cards.js";
 import settingsRoutes from "./routes/settings.js";
 import notificationRoutes from "./routes/notifications.js";
 import webhookRoutes from "./routes/webhooks.js";
+import { reconcilePendingPayments } from "./reconcile.js";
+import { ensureOwnerAccount } from "./bootstrap.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(__dirname, "..", "dist");
@@ -98,12 +96,8 @@ app.use("/api/webhooks", webhookRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/overview", overviewRoutes);
 app.use("/api/transactions", transactionRoutes);
-app.use("/api", transferRoutes);
-app.use("/api/topups", topupRoutes);
-app.use("/api/bills", billRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/analytics", analyticsRoutes);
-app.use("/api/cards", cardRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/notifications", notificationRoutes);
 
@@ -155,7 +149,23 @@ app.use((err, _req, res, _next) => {
   });
 });
 
-getDb();
+const db = getDb();
+migrateDb();
+
+if (config.isProduction) {
+  const legacyDemo = db.users.find(
+    (user) =>
+      user.id === LEGACY_DEMO_ID ||
+      user.email?.toLowerCase() === LEGACY_DEMO_EMAIL,
+  );
+  if (legacyDemo) {
+    throw new Error(
+      "[sagara] Store masih berisi akun demo lama (usr_demo). Cadangkan lalu hapus server/data/store.json (atau hapus akun demo) sebelum menjalankan production.",
+    );
+  }
+}
+
+await ensureOwnerAccount();
 
 app.listen(config.port, () => {
   console.log(
@@ -165,5 +175,20 @@ app.listen(config.port, () => {
     console.log(
       "[sagara] dist/ belum ada. Jalankan `npm run dev` untuk Vite atau `npm run build` untuk produksi.",
     );
+  }
+
+  // Jaring pengaman bila callback iPaymu hilang: cocokkan invoice/top up yang
+  // masih menunggu dengan riwayat transaksi iPaymu secara berkala.
+  const reconcileInterval = Number(
+    process.env.RECONCILE_INTERVAL_MS ?? 5 * 60 * 1000,
+  );
+  if (Number.isFinite(reconcileInterval) && reconcileInterval > 0) {
+    setTimeout(() => {
+      void reconcilePendingPayments();
+    }, 15_000).unref?.();
+    const timer = setInterval(() => {
+      void reconcilePendingPayments();
+    }, reconcileInterval);
+    timer.unref?.();
   }
 });

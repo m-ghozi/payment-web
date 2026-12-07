@@ -1,17 +1,17 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail, Sparkles } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { AuthLayout } from "../components/AuthLayout";
-import { api, ApiError } from "../lib/api";
+import { ApiError } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { usePageMeta } from "../lib/hooks";
-import type { DemoCredentials } from "../lib/types";
+import { BUSINESS } from "../lib/legal";
 import { Spinner } from "../components/ui";
 
 export function Login() {
   usePageMeta("Masuk — Sagara");
-  const { login, demo } = useAuth();
+  const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
   const toast = useToast();
@@ -22,30 +22,6 @@ export function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [demoBusy, setDemoBusy] = useState(false);
-  const [demoEnabled, setDemoEnabled] = useState(false);
-  const [credentials, setCredentials] = useState<DemoCredentials | null>(null);
-
-  useEffect(() => {
-    let active = true;
-    api.public
-      .appConfig()
-      .then((config) => {
-        if (!active) return;
-        setDemoEnabled(config.demoEnabled);
-        if (!config.demoEnabled) return;
-        api.auth
-          .demoCredentials()
-          .then((value) => {
-            if (active) setCredentials(value);
-          })
-          .catch(() => undefined);
-      })
-      .catch(() => undefined);
-    return () => {
-      active = false;
-    };
-  }, []);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -61,26 +37,6 @@ export function Login() {
       );
     } finally {
       setBusy(false);
-    }
-  }
-
-  function fillDemo() {
-    if (!credentials) return;
-    setEmail(credentials.email);
-    setPassword(credentials.password);
-    setError("");
-  }
-
-  async function handleDemo() {
-    setDemoBusy(true);
-    try {
-      await demo();
-      toast.success("Akun demo siap", "Semua data sudah disiapkan untuk Anda.");
-      navigate("/app", { replace: true });
-    } catch (caught) {
-      setError((caught as Error).message);
-    } finally {
-      setDemoBusy(false);
     }
   }
 
@@ -151,39 +107,9 @@ export function Login() {
         </button>
       </form>
 
-      {demoEnabled && (
-        <>
-          <div className="auth__divider">
-            <span>atau</span>
-          </div>
-
-          <button
-            className="auth__demo"
-            type="button"
-            onClick={handleDemo}
-            disabled={demoBusy}
-          >
-            <span className="auth__demo-icon">
-              <Sparkles size={19} />
-            </span>
-            <span className="auth__demo-copy">
-              <strong>{demoBusy ? "Menyiapkan demo…" : "Jelajahi akun demo"}</strong>
-              <small>Lihat dashboard lengkap tanpa mendaftar</small>
-            </span>
-            <ArrowRight size={18} />
-          </button>
-
-          {credentials && (
-            <button type="button" className="auth__credentials" onClick={fillDemo}>
-              Isi otomatis kredensial demo: <strong>{credentials.email}</strong> /{" "}
-              <strong>{credentials.password}</strong>
-            </button>
-          )}
-        </>
-      )}
-
       <p className="auth__switch">
-        Belum punya akun? <Link to="/daftar">Buat akun gratis</Link>
+        Butuh akses dashboard? Hubungi{" "}
+        <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>.
       </p>
     </AuthLayout>
   );

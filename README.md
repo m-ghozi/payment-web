@@ -1,6 +1,6 @@
 # Sagara
 
-Platform pembayaran dan arus kas bisnis berbasis **React + Vite** di sisi klien dan **Express** di sisi server. Seluruh antarmuka berbahasa Indonesia dan data demo disimpan dalam file JSON lokal.
+Platform pembayaran dan arus kas bisnis berbasis **React + Vite** di sisi klien dan **Express** di sisi server. Seluruh antarmuka berbahasa Indonesia dan data disimpan dalam file JSON lokal.
 
 ## Menjalankan proyek
 
@@ -24,46 +24,44 @@ npm start
 
 Aplikasi dan API lalu disajikan bersama di `http://localhost:4000`.
 
-Salin `.env.example` menjadi `.env` untuk mengubah port, origin, atau JWT secret. **Wajib set `JWT_SECRET` di produksi.**
+Salin `.env.example` menjadi `.env` untuk mengubah port, origin, atau JWT secret. **Wajib set `JWT_SECRET` di produksi.** Store dimulai kosong; registrasi publik tidak tersedia dan akun dashboard pertama dibuat dari environment.
 
-## Akun demo
+## Akun owner
 
-| Item | Nilai |
-| --- | --- |
-| Email | `demo@sagara.id` |
-| Kata sandi | `sagara123` |
-| PIN transaksi | `123456` |
+Dashboard hanya untuk staf Sagara. Set variabel berikut di `.env`:
 
-Tombol **Jelajahi akun demo** di halaman masuk akan langsung membuka sesi demo. Data demo dibuat otomatis saat `server/data/store.json` belum ada; hapus file tersebut untuk mengembalikan data ke kondisi awal.
+```env
+OWNER_EMAIL=owner@sagara.id
+OWNER_PASSWORD=minimal-8-karakter
+OWNER_NAME=Sagara Admin
+OWNER_COMPANY=Sagara
+```
+
+Saat `store.json` masih kosong, server membuat akun owner otomatis. Jika store sudah berisi user, variabel ini tidak mengubah apa pun.
 
 ## Yang termasuk
 
-- Halaman publik: landings page editorial, masuk, daftar, dan halaman pembayaran invoice publik (`/i/:code`).
-- Dashboard terlindungi: ringkasan, transaksi + filter + ekspor CSV, transfer dengan PIN, top up + virtual account, tagihan, invoice + pratinjau, analitik, kartu, pengaturan, notifikasi, dan bantuan.
+- Halaman publik: landing page, halaman masuk, dan halaman pembayaran invoice publik (`/i/:token`).
+- Dashboard staf: ringkasan, transaksi + filter + ekspor CSV, invoice + pratinjau, analitik, pengaturan, notifikasi, dan bantuan.
 - Fitur UI: pencarian cepat (`Ctrl/⌘ + K`), panel notifikasi, toast, modal konfirmasi, pagination, grafik Recharts, dan layout responsif dengan sidebar drawer di ponsel.
-- API: autentikasi berbasis cookie httpOnly, RBAC sederhana, validasi Zod, rate limiting, dan persistensi JSON.
+- API: autentikasi berbasis cookie httpOnly, validasi Zod, rate limiting, dan persistensi JSON.
+
+## Model produk
+
+Sagara adalah **merchant tunggal**. Dashboard hanya untuk staf Sagara, invoice diterbitkan atas nama Sagara, dan pembayaran diproses melalui satu akun iPaymu. Tidak ada wallet, top up, transfer, kartu, atau tagihan; platform tidak menyimpan dana pelanggan.
 
 ## Endpoint API
 
 | Method | Path | Fungsi |
 | --- | --- | --- |
 | `GET` | `/api/health` | Health check |
-| `POST` | `/api/auth/demo` | Masuk sebagai akun demo |
 | `POST` | `/api/auth/login` | Masuk dengan email & kata sandi |
-| `POST` | `/api/auth/register` | Buat akun baru |
 | `GET` | `/api/auth/me` | Sesi saat ini |
 | `POST` | `/api/auth/logout` | Keluar |
 | `GET` | `/api/overview` | Ringkasan dashboard |
 | `GET` | `/api/transactions` | Daftar transaksi + filter + pagination |
 | `GET` | `/api/transactions/export` | Ekspor CSV |
 | `GET` | `/api/transactions/:id` | Detail transaksi |
-| `GET` | `/api/contacts` | Daftar kontak |
-| `POST` | `/api/transfers` | Buat transfer |
-| `GET` | `/api/topups` | Riwayat top up |
-| `POST` | `/api/topups` | Buat permintaan top up |
-| `POST` | `/api/topups/:id/simulate` | Simulasikan pembayaran top up |
-| `GET` | `/api/bills` | Daftar tagihan |
-| `POST` | `/api/bills/:id/pay` | Bayar tagihan |
 | `GET` | `/api/invoices` | Daftar invoice + ringkasan |
 | `POST` | `/api/invoices` | Buat invoice |
 | `POST` | `/api/invoices/:id/remind` | Kirim pengingat |
@@ -72,25 +70,21 @@ Tombol **Jelajahi akun demo** di halaman masuk akan langsung membuka sesi demo. 
 | `POST` | `/api/public/invoices/:code/checkout` | Buat sesi checkout iPaymu untuk invoice |
 | `GET` | `/api/public/invoices/:code/payment-status` | Cek & sinkronisasi status invoice |
 | `GET` | `/api/public/payment-config` | Konfigurasi publik gateway |
-| `POST` | `/api/topups/:id/checkout` | Buat sesi checkout iPaymu untuk top up |
-| `GET` | `/api/topups/:id/payment-status` | Cek status top up |
 | `POST` | `/api/webhooks/ipaymu` | Callback notifikasi dari iPaymu |
 | `POST` | `/api/webhooks/ipaymu/simulate` | Simulator callback untuk testing lokal |
 | `GET` | `/api/settings/gateway` | Status & konfigurasi payment gateway |
 | `GET` | `/api/analytics?range=30d\|90d\|6m\|12m` | Data analitik |
-| `GET` | `/api/cards` | Daftar kartu |
-| `PATCH` | `/api/cards/:id` | Bekukan kartu / ubah limit |
 | `GET` | `/api/settings` | Profil & preferensi |
 | `PUT` | `/api/settings/profile` | Ubah profil |
 | `PUT` | `/api/settings/notifications` | Ubah preferensi notifikasi |
-| `PUT` | `/api/settings/security/*` | Ubah PIN, kata sandi, 2FA |
+| `PUT` | `/api/settings/security/password` | Ubah kata sandi |
 | `GET` | `/api/notifications` | Daftar notifikasi |
 | `PATCH` | `/api/notifications/:id/read` | Tandai dibaca |
 | `POST` | `/api/notifications/read-all` | Tandai semua dibaca |
 
 ## Integrasi Payment Gateway (iPaymu)
 
-Sagara terintegrasi dengan **iPaymu Payment Gateway (API V2)** untuk memproses pembayaran invoice publik dan top up saldo:
+Sagara terintegrasi dengan **iPaymu Payment Gateway (API V2)** untuk memproses pembayaran invoice publik:
 
 - **iPaymu Redirect Checkout**: Pelanggan diarahkan ke halaman pembayaran iPaymu yang mendukung:
   - QRIS (semua aplikasi pembayaran)
@@ -100,7 +94,7 @@ Sagara terintegrasi dengan **iPaymu Payment Gateway (API V2)** untuk memproses p
 - **Callback Notifikasi (`/api/webhooks/ipaymu`)**:
   - Verifikasi signature `X-Signature` (HMAC-SHA256 payload terurut dengan Nomor VA sebagai secret).
   - Validasi nominal memakai `sub_total` (nilai tagihan bersih) karena `total`/`amount` sudah termasuk biaya layanan iPaymu.
-  - Idempotensi dan update saldo merchant otomatis saat status `berhasil`.
+  - Idempotensi dan pencatatan penerimaan otomatis saat status `berhasil`.
   - Menerima format callback `application/json` maupun `application/x-www-form-urlencoded`.
 - **Mode Fleksibel (Live vs Simulator)**:
   - Bila `IPAYMU_VA` atau `IPAYMU_API_KEY` belum diset, aplikasi otomatis berjalan dalam **Mode Simulator** yang memungkinkan pengujian end-to-end tanpa akun iPaymu.
@@ -128,9 +122,9 @@ URL callback yang didaftarkan di iPaymu Dashboard (Integration → Setting → C
 - Jalankan dengan `NODE_ENV=production` dan `npm start` (setelah `npm run build`), bukan `npm run dev`.
 - `JWT_SECRET` **wajib** diganti dengan nilai acak; server menolak start jika masih memakai default.
 - Isi `PUBLIC_URL` dengan URL publik HTTPS dan `IPAYMU_IS_PRODUCTION=true` beserta kredensial production.
-- Login demo (`/api/auth/demo`, `/api/auth/demo-credentials`) dan simulator callback (`/api/webhooks/ipaymu/simulate`) **otomatis nonaktif** di production.
+- Simulator callback (`/api/webhooks/ipaymu/simulate`) **otomatis nonaktif** di production.
 - Store data berada di `server/data/store.json` (atau `DATA_DIR`). Backup harian otomatis disimpan di `<DATA_DIR>/backups/store-YYYY-MM-DD.json` (disimpan 14 hari terakhir). Jangan jalankan lebih dari satu instance yang menulis file yang sama.
-- Biaya gateway dan dana bersih (`paid_off`) dicatat terpisah: saldo dikredit sebesar dana bersih, selisih biaya menjadi transaksi `biaya`. Refund dari iPaymu membalik saldo secara idempoten.
+- Biaya gateway dan dana bersih (`paid_off`) dicatat terpisah: penerimaan bersih dicatat, selisih biaya menjadi transaksi `biaya`. Refund dari iPaymu membalik penerimaan secara idempoten.
 - Jalankan `npm test` untuk unit test perhitungan settlement dan penomoran invoice.
 
 ### Kesiapan Verifikasi iPaymu
@@ -154,10 +148,23 @@ Identitas usaha, email, nomor WhatsApp, alamat operasional, NIB, media sosial, d
 Checklist sebelum submit:
 - Domain publik HTTPS aktif dan URL website diisi di dashboard iPaymu.
 - IP server statis didaftarkan pada menu Integrasi → Validasi IP.
-- Alur checkout invoice/top up benar-benar sampai ke halaman pembayaran iPaymu (bukan simulator).
+- Alur checkout invoice benar-benar sampai ke halaman pembayaran iPaymu (bukan simulator).
 - Halaman legal dapat dibuka tanpa login dan ditautkan dari footer beranda, halaman masuk, serta halaman invoice publik.
 - FAQ, Syarat & Ketentuan, dan Kebijakan Refund memakai identitas serta kanal kontak yang sama.
-- Kebijakan Refund mencantumkan jendela pembatalan 1×24 jam dan peran merchant untuk pesanan invoice.
+- Kebijakan Refund mencantumkan jendela pembatalan 1×24 jam dan peran Sagara untuk pesanan invoice.
+
+### Pengerasan Production (P0)
+
+- **Webhook fail-closed:** tanpa `IPAYMU_VA`/`IPAYMU_API_KEY`, callback ditolak. Endpoint simulator tetap hanya aktif di luar production.
+- **Link invoice publik memakai `publicToken` acak.** Kode invoice (`INV-...`) tidak lagi cukup untuk membuka halaman publik; link lama akan 404 setelah migrasi token saat startup.
+- **Endpoint publik disanitasi:** tidak lagi mengembalikan `userId`, email pembeli, reference pembayaran, session ID, atau transaction ID.
+- **Pembayaran ganda** (pembayaran kedua untuk invoice yang sudah lunas), pembayaran setelah refund, dan pembayaran untuk invoice yang dibatalkan dicatat di `overpayments` + notifikasi; tidak dikreditkan otomatis dan perlu refund manual.
+- **Refund parsial** memakai nominal dari callback dan dibatasi sisa dana bersih; callback refund berulang dengan `trx_id` yang sama idempoten.
+- **Rekonsiliasi otomatis:** setiap 5 menit server mencocokkan invoice `menunggu` dengan riwayat transaksi iPaymu (`/history`), sehingga pembayaran tetap tercatat bila callback hilang. Atur `RECONCILE_INTERVAL_MS=0` untuk menonaktifkan.
+- **Timeout 15 detik** untuk setiap request ke API iPaymu.
+- **Permission store** `0600` dan folder data/backup `0700`.
+- **Guard store production:** server menolak start jika store masih berisi akun demo lama (`usr_demo`). Cadangkan, hapus `server/data/store.json`, lalu start ulang.
+- Tetap gunakan **iPaymu Sandbox** untuk verifikasi: `IPAYMU_IS_PRODUCTION=false`.
 
 ## Struktur
 
@@ -171,7 +178,7 @@ src/
 server/
   routes/            Router Express per domain
   index.js           Entry server + static SPA fallback
-  seed.js            Data demo
+  seed.js            Struktur store kosong
   store.js           Persistensi JSON
 ```
 
@@ -182,7 +189,7 @@ npm run check   # tsc --noEmit
 npm run build   # bundle produksi
 ```
 
-Alur utama sudah diuji di browser nyata (login demo, pencarian, notifikasi, transfer, top up, pembayaran tagihan, pembuatan dan pembayaran invoice publik, kartu, dan pengaturan) tanpa error runtime.
+Alur utama sudah diuji di browser nyata (login, pencarian, notifikasi, pembuatan dan pembayaran invoice publik, dan pengaturan) tanpa error runtime.
 
 ## Catatan sumber
 

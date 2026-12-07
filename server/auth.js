@@ -1,7 +1,7 @@
 import jwt from "jsonwebtoken";
 import { config } from "./config.js";
 import { getUserById } from "./store.js";
-import { HttpError } from "./utils.js";
+import { HttpError, LEGACY_DEMO_ID } from "./utils.js";
 
 export function signSession(userId) {
   return jwt.sign({ sub: userId }, config.jwtSecret, {
@@ -46,8 +46,8 @@ export function requireAuth(req, _res, next) {
       next(new HttpError(401, "Sesi tidak valid.", "UNAUTHENTICATED"));
       return;
     }
-    if (config.isProduction && user.id === "usr_demo") {
-      next(new HttpError(401, "Sesi demo tidak tersedia.", "UNAUTHENTICATED"));
+    if (user.id === LEGACY_DEMO_ID) {
+      next(new HttpError(401, "Sesi tidak valid.", "UNAUTHENTICATED"));
       return;
     }
     req.user = user;

@@ -62,7 +62,7 @@ export function InvoiceNew() {
 
   async function share() {
     if (!created) return;
-    const ok = await copyText(`${window.location.origin}/i/${created.code}`);
+    const ok = await copyText(`${window.location.origin}/i/${created.publicToken || created.code}`);
     toast[ok ? "success" : "error"](ok ? "Tautan tersalin" : "Gagal menyalin");
   }
 
@@ -207,7 +207,7 @@ export function InvoiceNew() {
               <button type="button" className="btn btn--outline" onClick={share}>
                 <Copy size={16} /> Salin tautan
               </button>
-              <a className="btn" href={`/i/${created.code}`} target="_blank" rel="noreferrer">
+              <a className="btn" href={`/i/${created.publicToken || created.code}`} target="_blank" rel="noreferrer">
                 Lihat halaman
               </a>
             </div>

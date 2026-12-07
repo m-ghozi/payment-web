@@ -15,17 +15,13 @@ import {
   CheckCircle2,
   ChevronRight,
   CircleHelp,
-  CreditCard,
   FileText,
   LayoutDashboard,
   LifeBuoy,
   LogOut,
   Menu,
-  Plus,
-  ReceiptText,
   Info,
   Search,
-  Send,
   Settings,
   ShieldCheck,
   X,
@@ -55,11 +51,8 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     ],
   },
   {
-    label: "Pembayaran",
+    label: "Penagihan",
     items: [
-      { to: "/app/transfer", label: "Transfer", icon: Send },
-      { to: "/app/topup", label: "Top up saldo", icon: Plus },
-      { to: "/app/tagihan", label: "Tagihan", icon: ReceiptText },
       { to: "/app/invoice", label: "Invoice", icon: FileText },
     ],
   },
@@ -67,7 +60,6 @@ const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
     label: "Wawasan",
     items: [
       { to: "/app/analitik", label: "Analitik", icon: BarChart3 },
-      { to: "/app/kartu", label: "Kartu", icon: CreditCard },
     ],
   },
   {
@@ -85,13 +77,9 @@ const ALL_ITEMS = NAV_GROUPS.flatMap((group) => group.items);
 const TITLES: Record<string, string> = {
   "/app": "Ringkasan",
   "/app/transaksi": "Transaksi",
-  "/app/transfer": "Transfer",
-  "/app/topup": "Top up saldo",
-  "/app/tagihan": "Tagihan",
   "/app/invoice": "Invoice",
   "/app/invoice/baru": "Invoice baru",
   "/app/analitik": "Analitik",
-  "/app/kartu": "Kartu",
   "/app/notifikasi": "Notifikasi",
   "/app/pengaturan": "Pengaturan",
   "/app/bantuan": "Bantuan",
@@ -273,7 +261,7 @@ export function AppShell() {
           <Avatar name={user?.company || "Sagara"} color="#9ad6c2" />
           <span>
             <strong>{firstName(user?.company || "Ruang kerja")}</strong>
-            <small>Paket Tumbuh</small>
+            <small>Akun bisnis</small>
           </span>
           <ChevronRight size={15} />
         </Link>
@@ -448,7 +436,7 @@ export function AppShell() {
           <input
             className="input"
             autoFocus
-            placeholder="Contoh: transaksi, invoice, kartu…"
+            placeholder="Contoh: transaksi, invoice…"
             value={search}
             onChange={(event) => setSearch(event.target.value)}
             onKeyDown={(event) => {

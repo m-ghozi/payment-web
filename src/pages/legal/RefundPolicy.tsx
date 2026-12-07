@@ -25,14 +25,12 @@ export function RefundPolicy() {
         <p>
           Kebijakan ini berlaku untuk seluruh pembayaran yang diproses melalui
           website dan layanan Sagara, meliputi pembayaran paket/langganan
-          Sagara, top up saldo, dan pembayaran invoice yang dibuat merchant
-          melalui Sagara. Pembayaran diproses oleh iPaymu sebagai penyedia jasa
-          pembayaran.
+          Sagara dan pembayaran invoice yang diterbitkan Sagara. Pembayaran
+          diproses oleh iPaymu sebagai penyedia jasa pembayaran.
         </p>
         <p>
-          Untuk pembayaran invoice kepada merchant, keputusan pemenuhan pesanan
-          dan pengembalian dana berada pada merchant yang bersangkutan. Sagara
-          memfasilitasi koordinasi dan menangani kesalahan sistem pembayaran
+          Untuk pembayaran invoice, keputusan pemenuhan pesanan dan pengembalian
+          dana berada pada Sagara. Sagara menangani kesalahan sistem pembayaran
           yang terbukti.
         </p>
         <p>
@@ -55,13 +53,12 @@ export function RefundPolicy() {
         </p>
         <ul>
           <li>
-            Invoice yang belum dibayar dapat dibatalkan oleh merchant kapan saja
-            melalui dashboard Sagara.
+            Invoice yang belum dibayar dapat dibatalkan oleh Sagara kapan saja
+            melalui dashboard.
           </li>
           <li>
-            Untuk pesanan barang atau jasa yang diproses merchant, syarat dan
-            waktu pembatalan mengikuti ketentuan merchant. Sagara membantu
-            menjembatani komunikasi antara pembeli dan merchant.
+            Untuk pesanan barang atau jasa, syarat dan waktu pembatalan
+            mengikuti ketentuan Sagara.
           </li>
           <li>
             Invoice yang sudah dibayar tidak dapat dibatalkan melalui dashboard.
@@ -86,15 +83,14 @@ export function RefundPolicy() {
           <li>terjadi kesalahan sistem Sagara yang menyebabkan kerugian terverifikasi;</li>
           <li>
             pesanan yang dibayar melalui Sagara tidak dipenuhi atau tidak sesuai
-            kesepakatan merchant, setelah dikonfirmasi melalui koordinasi
-            pembeli, merchant, dan Sagara;
+            kesepakatan, setelah dikonfirmasi oleh Sagara;
           </li>
           <li>transaksi tidak sah yang terbukti bukan dilakukan oleh pemilik akun.</li>
         </ul>
         <p>
           Untuk pembayaran invoice, pembeli dapat mengajukan refund kepada
-          merchant. Sagara akan membantu koordinasi dengan merchant dan iPaymu
-          apabila terjadi kesalahan sistem pembayaran.
+          Sagara. Sagara akan memprosesnya sesuai ketentuan iPaymu dan kebijakan
+          ini.
         </p>
       </section>
 

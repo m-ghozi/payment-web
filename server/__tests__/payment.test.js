@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { computeSettlement } from "../finance.js";
+import { computeRefundAmount, computeSettlement } from "../finance.js";
 import { nextInvoiceCode } from "../routes/invoices.js";
 import { ipaymu } from "../services/ipaymu.js";
 
@@ -23,6 +23,14 @@ test("computeSettlement jatuh ke nilai bruto jika paid_off tidak valid", () => {
   assert.deepEqual(computeSettlement({ amount: 50000, paidOff: 0 }), gross);
   assert.deepEqual(computeSettlement({ amount: 50000, paidOff: -10 }), gross);
   assert.deepEqual(computeSettlement({ amount: 50000, paidOff: 60000 }), gross);
+});
+
+test("computeRefundAmount membatasi refund pada sisa dana bersih", () => {
+  assert.equal(computeRefundAmount(100000, 0, 40000), 40000);
+  assert.equal(computeRefundAmount(100000, 40000, 80000), 60000);
+  assert.equal(computeRefundAmount(100000, 100000, 10000), 0);
+  assert.equal(computeRefundAmount(100000, 20000, undefined), 80000);
+  assert.equal(computeRefundAmount(100000, 0, "abc"), 100000);
 });
 
 test("nextInvoiceCode unik global dan melewati kode yang sudah dipakai", () => {

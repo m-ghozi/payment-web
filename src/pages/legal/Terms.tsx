@@ -26,8 +26,8 @@ export function Terms() {
         <p>
           Syarat dan Ketentuan ini mengatur hubungan antara {BUSINESS.legalName}{" "}
           (&ldquo;Sagara&rdquo;, &ldquo;kami&rdquo;) dengan pengguna website dan
-          layanan Sagara (&ldquo;Anda&rdquo;). Dengan mendaftar, mengakses, atau
-          menggunakan layanan, Anda menyatakan telah membaca dan menyetujui
+          layanan Sagara (&ldquo;Anda&rdquo;). Dengan mengakses, menggunakan, atau
+          menerima layanan, Anda menyatakan telah membaca dan menyetujui
           seluruh ketentuan ini beserta{" "}
           <Link to="/kebijakan-privasi">Kebijakan Privasi</Link> dan{" "}
           <Link to="/kebijakan-refund">Kebijakan Refund</Link>.
@@ -68,10 +68,10 @@ export function Terms() {
       <section>
         <h2>3. Deskripsi produk atau layanan</h2>
         <p>
-          Sagara menyediakan perangkat lunak berbasis web untuk membantu usaha
-          mengelola penerimaan pembayaran, invoice, tagihan, dan arus kas.
-          Pembayaran pelanggan diproses melalui iPaymu sebagai penyedia jasa
-          pembayaran.
+          Sagara menyediakan layanan penagihan dan penerimaan pembayaran
+          berbasis web: invoice, tautan pembayaran publik, rekonsiliasi, dan
+          laporan penerimaan. Pembayaran pelanggan diproses melalui iPaymu
+          sebagai penyedia jasa pembayaran.
         </p>
         <p>
           Batasan layanan:
@@ -79,8 +79,8 @@ export function Terms() {
         <ul>
           <li>
             Sagara bukan bank, lembaga penyimpanan dana, atau lembaga penjamin.
-            Saldo yang ditampilkan di dashboard adalah catatan transaksi usaha,
-            bukan rekening simpanan.
+            Sagara tidak menyimpan dana pelanggan; pembayaran invoice
+            diselesaikan oleh iPaymu ke rekening usaha yang terdaftar.
           </li>
           <li>
             Sagara tidak menjamin ketersediaan setiap metode pembayaran; metode
@@ -98,8 +98,8 @@ export function Terms() {
         <h2>4. Hak dan kewajiban pengguna</h2>
         <p>Anda wajib:</p>
         <ul>
-          <li>memberikan informasi yang benar, lengkap, dan terbaru saat mendaftar dan bertransaksi;</li>
-          <li>menjaga kerahasiaan kredensial akun dan segera memberi tahu kami jika terjadi akses tidak sah;</li>
+          <li>memberikan informasi yang benar, lengkap, dan terbaru saat bertransaksi;</li>
+          <li>menjaga kerahasiaan informasi akses dan segera memberi tahu kami jika terjadi akses tidak sah;</li>
           <li>menggunakan layanan sesuai hukum yang berlaku dan ketentuan penyedia pembayaran;</li>
           <li>memastikan dana yang digunakan berasal dari sumber yang sah.</li>
         </ul>
@@ -110,8 +110,9 @@ export function Terms() {
           <li>memalsukan identitas, bukti transaksi, atau informasi usaha.</li>
         </ul>
         <p>
-          Kami berhak menangguhkan atau menutup akun yang melanggar ketentuan
-          ini, dengan pemberitahuan melalui email atau kanal resmi.
+          Kami berhak menolak atau menghentikan layanan bagi pihak yang
+          melanggar ketentuan ini, dengan pemberitahuan melalui email atau kanal
+          resmi.
         </p>
       </section>
 
@@ -143,10 +144,10 @@ export function Terms() {
       <section>
         <h2>6. Pengiriman atau penyelesaian layanan</h2>
         <p>
-          Akses ke dashboard diberikan segera setelah pendaftaran berhasil.
-          Status pembayaran invoice dan top up diperbarui otomatis setelah
-          notifikasi iPaymu diterima, umumnya dalam 1–5 menit untuk Virtual
-          Account dan transfer bank.
+          Akses ke dashboard hanya diberikan kepada staf Sagara. Status
+          pembayaran invoice diperbarui otomatis setelah notifikasi iPaymu
+          diterima, umumnya dalam 1–5 menit untuk Virtual Account dan transfer
+          bank.
         </p>
         <p>
           Waktu penyelesaian dapat dipengaruhi oleh gangguan jaringan,

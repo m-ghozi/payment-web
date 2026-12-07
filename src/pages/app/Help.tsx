@@ -16,47 +16,42 @@ import { BUSINESS } from "../../lib/legal";
 
 const TOPICS = [
   {
-    category: "Memulai",
+    category: "Penagihan",
     items: [
       {
-        q: "Bagaimana cara menambah saldo?",
-        a: "Buka halaman Top up saldo, pilih nominal dan metode pembayaran, lalu ikuti instruksi yang muncul. Dalam demo, Anda dapat langsung menekan tombol simulasi pembayaran.",
-        to: "/app/topup",
+        q: "Bagaimana cara membuat invoice?",
+        a: "Buka menu Invoice lalu pilih Buat invoice. Isi nama klien, deskripsi, nominal, dan jatuh tempo. Setelah dibuat, salin tautan pembayaran publik dan kirim ke klien.",
+        to: "/app/invoice/baru",
       },
-      {
-        q: "Bagaimana cara mengubah PIN?",
-        a: "Masuk ke Pengaturan › Keamanan, isi PIN saat ini dan PIN baru yang diinginkan. PIN harus terdiri dari 6 digit angka.",
-        to: "/app/pengaturan",
-      },
-    ],
-  },
-  {
-    category: "Transaksi",
-    items: [
-      {
-        q: "Di mana saya bisa mengunduh bukti transaksi?",
-        a: "Buka halaman Transaksi, lalu tekan tombol Ekspor CSV. File berisi seluruh transaksi Anda siap dipakai untuk pembukuan.",
-        to: "/app/transaksi",
-      },
-      {
-        q: "Berapa lama transfer diproses?",
-        a: "Transfer ke bank lain diproses dalam beberapa menit. Status terbaru selalu terlihat pada halaman Transaksi dan notifikasi.",
-        to: "/app/transfer",
-      },
-    ],
-  },
-  {
-    category: "Invoice",
-    items: [
       {
         q: "Apakah klien perlu memiliki akun Sagara?",
-        a: "Tidak. Bagikan tautan halaman pembayaran publik dari daftar invoice; klien dapat membayar tanpa mendaftar.",
+        a: "Tidak. Klien cukup membuka tautan pembayaran publik dan membayar melalui halaman iPaymu tanpa mendaftar.",
         to: "/app/invoice",
       },
       {
         q: "Bisakah invoice dibatalkan?",
         a: "Invoice yang belum lunas dapat dibatalkan dari menu opsi pada daftar invoice. Invoice yang sudah dibayar tidak dapat dibatalkan.",
         to: "/app/invoice",
+      },
+    ],
+  },
+  {
+    category: "Pembayaran",
+    items: [
+      {
+        q: "Bagaimana cara melihat pembayaran masuk?",
+        a: "Buka halaman Transaksi. Status invoice dan pembayaran diperbarui otomatis dari callback iPaymu, dan rekonsiliasi berjalan berkala.",
+        to: "/app/transaksi",
+      },
+      {
+        q: "Di mana saya bisa mengunduh bukti transaksi?",
+        a: "Buka halaman Transaksi, lalu tekan tombol Ekspor CSV. File berisi seluruh transaksi siap dipakai untuk pembukuan.",
+        to: "/app/transaksi",
+      },
+      {
+        q: "Bagaimana cara mengatur koneksi iPaymu?",
+        a: "Buka Pengaturan › Integrasi. Di sana tersedia status kredensial, URL webhook, dan tombol uji koneksi iPaymu.",
+        to: "/app/pengaturan",
       },
     ],
   },

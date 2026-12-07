@@ -28,12 +28,12 @@ export function PrivacyPolicy() {
             sandi yang disimpan dalam bentuk hash.
           </li>
           <li>
-            <strong>Data transaksi:</strong> invoice, top up, pembayaran,
-            tagihan, serta status dan riwayat transaksi.
+            <strong>Data transaksi:</strong> invoice, pembayaran, serta status
+            dan riwayat transaksi.
           </li>
           <li>
             <strong>Data pelanggan invoice:</strong> nama dan email yang
-            dicantumkan merchant saat membuat invoice.
+            dicantumkan saat membuat invoice.
           </li>
           <li>
             <strong>Data teknis:</strong> alamat IP, jenis perangkat, dan log

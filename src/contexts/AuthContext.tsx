@@ -15,15 +15,7 @@ interface AuthContextValue {
   user: User | null;
   account: Account | null;
   loading: boolean;
-  isDemo: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (payload: {
-    name: string;
-    email: string;
-    password: string;
-    company?: string;
-  }) => Promise<void>;
-  demo: () => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (user: User) => void;
@@ -37,19 +29,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUserState] = useState<User | null>(null);
   const [account, setAccount] = useState<Account | null>(null);
   const [loading, setLoading] = useState(true);
-  const [isDemo, setIsDemo] = useState(false);
 
   const refresh = useCallback(async () => {
     try {
       const session = await api.auth.me();
       setUserState(session.user);
       setAccount(session.account);
-      setIsDemo(Boolean(session.demo));
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         setUserState(null);
         setAccount(null);
-        setIsDemo(false);
         return;
       }
       throw error;
@@ -69,7 +58,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     (session: { user: User; account: Account }) => {
       setUserState(session.user);
       setAccount(session.account);
-      setIsDemo(false);
       queryClient.clear();
     },
     [queryClient],
@@ -82,31 +70,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySession],
   );
 
-  const register = useCallback(
-    async (payload: {
-      name: string;
-      email: string;
-      password: string;
-      company?: string;
-    }) => {
-      applySession(await api.auth.register(payload));
-    },
-    [applySession],
-  );
-
-  const demo = useCallback(async () => {
-    const session = await api.auth.demo();
-    setUserState(session.user);
-    setAccount(session.account);
-    setIsDemo(true);
-    queryClient.clear();
-  }, [queryClient]);
-
   const logout = useCallback(async () => {
     await api.auth.logout();
     setUserState(null);
     setAccount(null);
-    setIsDemo(false);
     queryClient.clear();
   }, [queryClient]);
 
@@ -122,10 +89,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       account,
       loading,
-      isDemo,
       login,
-      register,
-      demo,
       logout,
       refresh,
       setUser,
@@ -135,10 +99,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       account,
       loading,
-      isDemo,
       login,
-      register,
-      demo,
       logout,
       refresh,
       setUser,

@@ -19,6 +19,23 @@ export function computeSettlement({ amount, paidOff }) {
   return { gross, net, fee: Math.max(0, gross - net) };
 }
 
+/**
+ * Hitung nominal refund yang masih boleh dikembalikan.
+ * `requested` berasal dari callback iPaymu; jika tidak ada/ tidak valid,
+ * kembalikan sisa penuh. Tidak pernah melebihi dana bersih yang pernah
+ * dikreditkan dikurangi refund sebelumnya.
+ */
+export function computeRefundAmount(credited, refunded, requested) {
+  const total = Math.max(0, Math.round(Number(credited) || 0));
+  const already = Math.max(0, Math.round(Number(refunded) || 0));
+  const remaining = Math.max(0, total - already);
+  const wanted = Number(requested);
+  if (Number.isFinite(wanted) && wanted > 0) {
+    return Math.min(Math.round(wanted), remaining);
+  }
+  return remaining;
+}
+
 function rangeStats(transactions, from, to) {
   const inRange = transactions.filter((tx) => {
     const date = asDate(tx.createdAt);
@@ -102,10 +119,6 @@ export function buildOverview(db, userId) {
     .slice(0, 5);
   const topCategory = categories[0];
 
-  const bills = db.bills
-    .filter((bill) => bill.userId === userId && bill.status !== "lunas")
-    .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
-
   const pendingTxs = transactions.filter((tx) => tx.status === "menunggu");
   const recent = [...transactions]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -158,8 +171,6 @@ export function buildOverview(db, userId) {
           expenseDelta: percentDelta(current.expense, previous.expense),
         }
       : null,
-    billsDue: bills.slice(0, 3),
-    card: db.cards.find((card) => card.userId === userId) || null,
     notificationsUnread: db.notifications.filter(
       (notification) =>
         notification.userId === userId && !notification.read,

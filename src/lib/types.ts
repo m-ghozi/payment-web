@@ -3,10 +3,8 @@ export type TransactionStatus = "berhasil" | "menunggu" | "gagal";
 
 export interface UserSettings {
   emailReceipts: boolean;
-  transferAlerts: boolean;
   weeklySummary: boolean;
   productUpdates: boolean;
-  twoFactor: boolean;
   language: string;
   timezone: string;
 }
@@ -48,30 +46,6 @@ export interface Transaction {
   meta?: Record<string, unknown>;
 }
 
-export interface Contact {
-  id: string;
-  userId: string;
-  name: string;
-  bank: string;
-  accountNumber: string;
-  avatarColor: string;
-  lastTransferAt?: string;
-}
-
-export interface Bill {
-  id: string;
-  userId: string;
-  provider: string;
-  providerKey: string;
-  accountNumber: string;
-  amount: number;
-  dueDate: string;
-  status: "belum dibayar" | "terlambat" | "lunas";
-  category: string;
-  period: string;
-  paidAt?: string;
-}
-
 export type InvoiceStatus =
   | "menunggu"
   | "jatuh tempo"
@@ -83,6 +57,8 @@ export interface Invoice {
   id: string;
   userId: string;
   code: string;
+  /** Token acak untuk URL publik; jangan gunakan `code` sebagai kunci publik. */
+  publicToken?: string;
   clientName: string;
   clientEmail: string;
   description: string;
@@ -93,38 +69,7 @@ export interface Invoice {
   paidAt?: string;
   paymentMethod?: string;
   lastReminderAt?: string;
-}
-
-export interface Card {
-  id: string;
-  userId: string;
-  brand: string;
-  last4: string;
-  holder: string;
-  expiry: string;
-  type: "virtual" | "physical" | string;
-  frozen: boolean;
-  monthlyLimit: number;
-  spentThisMonth: number;
-  gradient: "forest" | "lime" | string;
-  createdAt: string;
-}
-
-export interface Topup {
-  id: string;
-  userId: string;
-  amount: number;
-  method: string;
-  methodLabel: string;
-  vaNumber: string | null;
-  status: "menunggu" | "berhasil" | "kedaluwarsa" | "refund";
-  paymentReference?: string;
-  paymentUrl?: string | null;
-  paymentSessionId?: string | null;
-  paymentMethod?: string;
-  createdAt: string;
-  expiresAt: string;
-  paidAt?: string;
+  refundedAmount?: number;
 }
 
 export type NotificationType = "success" | "warning" | "info" | "security";
@@ -178,8 +123,6 @@ export interface Overview {
     share: number;
     expenseDelta: number;
   } | null;
-  billsDue: Bill[];
-  card: Card | null;
   notificationsUnread: number;
   successRate: number;
 }
@@ -240,13 +183,6 @@ export interface NotificationsResponse {
 export interface AuthSession {
   user: User;
   account: Account;
-  demo?: boolean;
-}
-
-export interface DemoCredentials {
-  email: string;
-  password: string;
-  pin: string;
 }
 
 export interface PublicInvoice {
@@ -275,7 +211,6 @@ export interface PaymentGatewayConfig {
 }
 
 export interface AppConfig {
-  demoEnabled: boolean;
   simulatorEnabled: boolean;
 }
 
