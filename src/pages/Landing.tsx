@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -7,7 +7,6 @@ import {
   ChevronDown,
   CreditCard,
   Menu,
-  Play,
   QrCode,
   ReceiptText,
   Send,
@@ -18,7 +17,6 @@ import {
 import { Logo } from "../components/Logo";
 import { Reveal } from "../components/Reveal";
 import { useAuth } from "../contexts/AuthContext";
-import { useToast } from "../contexts/ToastContext";
 import { usePageMeta } from "../lib/hooks";
 import { formatIDR } from "../lib/format";
 import { BUSINESS, whatsappUrl } from "../lib/legal";
@@ -140,26 +138,10 @@ export function Landing() {
     "Sagara — Arus kas bisnis, tanpa hambatan",
     "Sagara menyatukan penerimaan pembayaran, transfer, tagihan, invoice, dan analitik keuangan bisnis dalam satu ruang kerja yang tenang dan cepat.",
   );
-  const navigate = useNavigate();
-  const toast = useToast();
-  const { user, demo } = useAuth();
+  const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
   const [annual, setAnnual] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
-  const [starting, setStarting] = useState(false);
-
-  async function startDemo() {
-    setStarting(true);
-    try {
-      await demo();
-      toast.success("Akun demo siap", "Selamat datang di ruang kerja Sagara.");
-      navigate("/app");
-    } catch (error) {
-      toast.error("Gagal membuka akun demo", (error as Error).message);
-    } finally {
-      setStarting(false);
-    }
-  }
 
   return (
     <div className="landing">
@@ -257,15 +239,6 @@ export function Landing() {
                   <Link className="btn btn--lime btn--lg" to="/daftar">
                     Buka akun gratis <ArrowUpRight size={18} />
                   </Link>
-                  <button
-                    className="btn btn--dark-outline btn--lg"
-                    type="button"
-                    onClick={startDemo}
-                    disabled={starting}
-                  >
-                    <Play size={15} fill="currentColor" />
-                    {starting ? "Menyiapkan…" : "Coba akun demo"}
-                  </button>
                 </div>
               </Reveal>
               <Reveal delay={3}>
@@ -703,16 +676,13 @@ export function Landing() {
                 <em>keuangan yang lebih tenang.</em>
               </h2>
               <p>
-                Buka akun gratis dalam hitungan menit, atau jelajahi dulu
-                ruang kerja kami dengan akun demo.
+                Buka akun gratis dalam hitungan menit dan mulai kelola
+                keuangan bisnis Anda.
               </p>
               <div className="final-cta__actions">
                 <Link className="btn btn--lime btn--lg" to="/daftar">
                   Mulai gratis <ArrowUpRight size={18} />
                 </Link>
-                <button className="btn btn--dark-outline btn--lg" type="button" onClick={startDemo}>
-                  Coba demo <Play size={15} />
-                </button>
               </div>
             </Reveal>
             <div className="final-cta__decor" aria-hidden="true">

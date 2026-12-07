@@ -471,8 +471,8 @@ export function TopUp() {
               </div>
             )}
             <p className="muted">
-              Dalam demo ini, Anda bisa menyimulasikan pembayaran untuk langsung
-              menambah saldo.
+              Pada mode simulator (non-production), Anda bisa menyimulasikan
+              pembayaran untuk langsung menambah saldo.
             </p>
             <div className="stack" style={{ gap: 10, marginTop: 14 }}>
               <button

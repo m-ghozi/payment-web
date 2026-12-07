@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { config } from "../config.js";
-import { computeSettlement } from "../finance.js";
+import { computeRefundAmount, computeSettlement } from "../finance.js";
 import { ipaymu } from "../services/ipaymu.js";
 import {
   addNotification,
@@ -62,6 +62,58 @@ function recordGatewayFee(userId, { fee, reference, targetKey, targetId, referen
   });
 }
 
+function sameTransaction(target, transactionId) {
+  return Boolean(
+    transactionId &&
+      target.paymentTrxId &&
+      String(target.paymentTrxId) === String(transactionId),
+  );
+}
+
+/**
+ * Catat pembayaran yang tidak boleh dikreditkan lagi: pembayaran kedua untuk
+ * invoice/top up yang sudah lunas, pembayaran setelah refund, atau pembayaran
+ * untuk invoice yang sudah dibatalkan. Dana tetap diterima iPaymu, jadi harus
+ * tercatat agar bisa ditindaklanjuti dengan refund manual.
+ */
+function recordOverpayment(
+  db,
+  { type, target, referenceId, amount, paidOff, transactionId, paymentType, reason },
+) {
+  db.overpayments = db.overpayments || [];
+  const key = transactionId
+    ? `trx:${transactionId}`
+    : `${type}:${target.id}:${referenceId}:${amount}`;
+  const existing = db.overpayments.find((item) => item.key === key);
+  if (existing) return existing;
+
+  const record = {
+    id: uid("ovp"),
+    key,
+    type,
+    targetId: target.id,
+    targetCode: target.code || null,
+    userId: target.userId,
+    referenceId,
+    amount: Number.isFinite(Number(amount)) ? Number(amount) : null,
+    paidOff: Number.isFinite(Number(paidOff)) ? Number(paidOff) : null,
+    transactionId: transactionId ? String(transactionId) : null,
+    paymentType: paymentType || null,
+    reason,
+    createdAt: nowIso(),
+  };
+  db.overpayments.unshift(record);
+  if (db.overpayments.length > 1000) db.overpayments.length = 1000;
+
+  addNotification(target.userId, {
+    title: "Pembayaran ganda terdeteksi",
+    body: `Pembayaran ${formatIdr(record.amount || target.amount)} untuk ${target.code || target.id} tidak dikreditkan otomatis. Periksa dan proses refund manual.`,
+    type: "warning",
+    href: "/app/transaksi",
+  });
+  return record;
+}
+
 /**
  * Helper untuk memproses notifikasi pembayaran yang berhasil.
  *
@@ -75,6 +127,7 @@ export function applyPaymentSuccess({
   paymentType,
   transactionTime,
   transactionId,
+  sessionId,
   paidOff,
   settlementStatus,
   isEscrow,
@@ -92,7 +145,51 @@ export function applyPaymentSuccess({
 
   if (invoice) {
     if (invoice.status === "lunas") {
-      return { handled: true, type: "invoice", invoice, status: "ALREADY_PAID" };
+      if (!transactionId || sameTransaction(invoice, transactionId)) {
+        return { handled: true, type: "invoice", invoice, status: "ALREADY_PAID" };
+      }
+      const overpayment = recordOverpayment(db, {
+        type: "invoice",
+        target: invoice,
+        referenceId,
+        amount,
+        paidOff,
+        transactionId,
+        paymentType,
+        reason: "DUPLICATE_PAYMENT",
+      });
+      saveDb(db);
+      return {
+        handled: true,
+        type: "invoice",
+        invoice,
+        status: "OVERPAYMENT",
+        overpayment,
+      };
+    }
+
+    if (invoice.status === "refund" || invoice.status === "dibatalkan") {
+      const overpayment = recordOverpayment(db, {
+        type: "invoice",
+        target: invoice,
+        referenceId,
+        amount,
+        paidOff,
+        transactionId,
+        paymentType,
+        reason:
+          invoice.status === "refund"
+            ? "PAYMENT_AFTER_REFUND"
+            : "PAYMENT_FOR_CANCELLED_INVOICE",
+      });
+      saveDb(db);
+      return {
+        handled: true,
+        type: "invoice",
+        invoice,
+        status: "OVERPAYMENT",
+        overpayment,
+      };
     }
 
     const settlement = computeSettlement({
@@ -108,6 +205,7 @@ export function applyPaymentSuccess({
     invoice.settlementStatus = settlementStatus || null;
     invoice.isEscrow = Boolean(isEscrow);
     if (transactionId) invoice.paymentTrxId = String(transactionId);
+    if (sessionId) invoice.paymentSessionId = String(sessionId);
 
     const account = getAccount(invoice.userId);
     if (account) {
@@ -171,7 +269,48 @@ export function applyPaymentSuccess({
 
   if (topup) {
     if (topup.status === "berhasil") {
-      return { handled: true, type: "topup", topup, status: "ALREADY_PAID" };
+      if (!transactionId || sameTransaction(topup, transactionId)) {
+        return { handled: true, type: "topup", topup, status: "ALREADY_PAID" };
+      }
+      const overpayment = recordOverpayment(db, {
+        type: "topup",
+        target: topup,
+        referenceId,
+        amount,
+        paidOff,
+        transactionId,
+        paymentType,
+        reason: "DUPLICATE_PAYMENT",
+      });
+      saveDb(db);
+      return {
+        handled: true,
+        type: "topup",
+        topup,
+        status: "OVERPAYMENT",
+        overpayment,
+      };
+    }
+
+    if (topup.status === "refund") {
+      const overpayment = recordOverpayment(db, {
+        type: "topup",
+        target: topup,
+        referenceId,
+        amount,
+        paidOff,
+        transactionId,
+        paymentType,
+        reason: "PAYMENT_AFTER_REFUND",
+      });
+      saveDb(db);
+      return {
+        handled: true,
+        type: "topup",
+        topup,
+        status: "OVERPAYMENT",
+        overpayment,
+      };
     }
 
     const settlement = computeSettlement({
@@ -187,6 +326,7 @@ export function applyPaymentSuccess({
     topup.settlementStatus = settlementStatus || null;
     topup.isEscrow = Boolean(isEscrow);
     if (transactionId) topup.paymentTrxId = String(transactionId);
+    if (sessionId) topup.paymentSessionId = String(sessionId);
 
     const account = getAccount(topup.userId);
     if (account) {
@@ -252,7 +392,7 @@ export function applyPaymentSuccess({
  * Proses pembalikan dana (refund) dari iPaymu. Idempoten: callback refund
  * berulang tidak mengurangi saldo dua kali.
  */
-export function applyPaymentRefund({ referenceId, transactionTime }) {
+export function applyPaymentRefund({ referenceId, transactionTime, amount, transactionId }) {
   const db = getDb();
   const invoice =
     db.invoices.find((inv) => inv.paymentReference === referenceId) ||
@@ -266,10 +406,26 @@ export function applyPaymentRefund({ referenceId, transactionTime }) {
     if (invoice.status !== "lunas") {
       return { handled: false, type: "invoice", invoice, status: "NOT_PAID" };
     }
+
+    invoice.refundIds = invoice.refundIds || [];
+    if (transactionId && invoice.refundIds.includes(String(transactionId))) {
+      return { handled: true, type: "invoice", invoice, status: "ALREADY_REFUNDED" };
+    }
+
     const credited = Number(invoice.settledAmount ?? invoice.amount);
+    const refundedBefore = Number(invoice.refundedAmount || 0);
+    const refundAmount = computeRefundAmount(credited, refundedBefore, amount);
+    if (refundAmount <= 0) {
+      return { handled: true, type: "invoice", invoice, status: "ALREADY_REFUNDED" };
+    }
+    if (transactionId) invoice.refundIds.push(String(transactionId));
+
     const account = getAccount(invoice.userId);
-    if (account) account.balance -= credited;
-    invoice.status = "refund";
+    if (account) account.balance -= refundAmount;
+    invoice.refundedAmount = refundedBefore + refundAmount;
+    if (invoice.refundedAmount >= credited) {
+      invoice.status = "refund";
+    }
     invoice.refundedAt = transactionTime || nowIso();
     addTransaction(invoice.userId, {
       type: "refund",
@@ -278,7 +434,7 @@ export function applyPaymentRefund({ referenceId, transactionTime }) {
       counterparty: invoice.clientName,
       category: "refund",
       method: invoice.paymentMethod || "iPaymu",
-      amount: credited,
+      amount: refundAmount,
       status: "berhasil",
       note: "Dana dikembalikan ke pembeli via iPaymu",
       reference: invoice.code,
@@ -286,12 +442,18 @@ export function applyPaymentRefund({ referenceId, transactionTime }) {
     });
     addNotification(invoice.userId, {
       title: "Invoice direfund",
-      body: `${invoice.code} sebesar ${formatIdr(credited)} telah dikembalikan ke pembeli.`,
+      body: `${invoice.code} sebesar ${formatIdr(refundAmount)} telah dikembalikan ke pembeli.`,
       type: "info",
       href: "/app/invoice",
     });
     saveDb(db);
-    return { handled: true, type: "invoice", invoice, status: "REFUNDED", refundedAmount: credited };
+    return {
+      handled: true,
+      type: "invoice",
+      invoice,
+      status: "REFUNDED",
+      refundedAmount: refundAmount,
+    };
   }
 
   const topup = db.topups.find(
@@ -308,10 +470,26 @@ export function applyPaymentRefund({ referenceId, transactionTime }) {
     if (topup.status !== "berhasil") {
       return { handled: false, type: "topup", topup, status: "NOT_PAID" };
     }
+
+    topup.refundIds = topup.refundIds || [];
+    if (transactionId && topup.refundIds.includes(String(transactionId))) {
+      return { handled: true, type: "topup", topup, status: "ALREADY_REFUNDED" };
+    }
+
     const credited = Number(topup.settledAmount ?? topup.amount);
+    const refundedBefore = Number(topup.refundedAmount || 0);
+    const refundAmount = computeRefundAmount(credited, refundedBefore, amount);
+    if (refundAmount <= 0) {
+      return { handled: true, type: "topup", topup, status: "ALREADY_REFUNDED" };
+    }
+    if (transactionId) topup.refundIds.push(String(transactionId));
+
     const account = getAccount(topup.userId);
-    if (account) account.balance -= credited;
-    topup.status = "refund";
+    if (account) account.balance -= refundAmount;
+    topup.refundedAmount = refundedBefore + refundAmount;
+    if (topup.refundedAmount >= credited) {
+      topup.status = "refund";
+    }
     topup.refundedAt = transactionTime || nowIso();
     addTransaction(topup.userId, {
       type: "refund",
@@ -320,7 +498,7 @@ export function applyPaymentRefund({ referenceId, transactionTime }) {
       counterparty: "iPaymu Payment Gateway",
       category: "refund",
       method: topup.paymentMethod || "iPaymu",
-      amount: credited,
+      amount: refundAmount,
       status: "berhasil",
       note: "Dana top up dikembalikan via iPaymu",
       reference: `TOP-${topup.id.slice(-6).toUpperCase()}`,
@@ -328,12 +506,18 @@ export function applyPaymentRefund({ referenceId, transactionTime }) {
     });
     addNotification(topup.userId, {
       title: "Top up direfund",
-      body: `Saldo Anda berkurang ${formatIdr(credited)} karena refund iPaymu.`,
+      body: `Saldo Anda berkurang ${formatIdr(refundAmount)} karena refund iPaymu.`,
       type: "info",
       href: "/app/transaksi",
     });
     saveDb(db);
-    return { handled: true, type: "topup", topup, status: "REFUNDED", refundedAmount: credited };
+    return {
+      handled: true,
+      type: "topup",
+      topup,
+      status: "REFUNDED",
+      refundedAmount: refundAmount,
+    };
   }
 
   return { handled: false };
@@ -379,6 +563,31 @@ router.post(
       throw new HttpError(401, "Signature iPaymu tidak valid.");
     }
 
+    // Pastikan callback benar-benar milik merchant dan environment yang sama.
+    const merchant = String(payload.merchant || "").trim();
+    if (merchant && merchant !== config.ipaymu.va) {
+      console.warn(
+        `[ipaymu-callback] Merchant tidak cocok untuk reference_id: ${referenceId}`,
+      );
+      throw new HttpError(401, "Merchant callback tidak cocok.");
+    }
+    if (
+      Object.hasOwn(payload, "is_sandbox") &&
+      payload.is_sandbox !== undefined &&
+      payload.is_sandbox !== null
+    ) {
+      const isSandbox =
+        payload.is_sandbox === true ||
+        String(payload.is_sandbox).toLowerCase() === "true" ||
+        String(payload.is_sandbox) === "1";
+      if (isSandbox === config.ipaymu.isProduction) {
+        console.warn(
+          `[ipaymu-callback] Environment callback tidak cocok untuk reference_id: ${referenceId}`,
+        );
+        throw new HttpError(401, "Environment callback tidak cocok.");
+      }
+    }
+
     // Refund membalik saldo; tidak divalidasi terhadap nominal tagihan karena
     // payload refund dapat hanya membawa nominal yang dikembalikan.
     const isRefund =
@@ -390,6 +599,10 @@ router.post(
       const result = applyPaymentRefund({
         referenceId,
         transactionTime: normalizeTransactionTime(payload.paid_at) || nowIso(),
+        amount: Number(
+          payload.sub_total ?? payload.total ?? payload.amount ?? 0,
+        ),
+        transactionId: payload.trx_id || undefined,
       });
       console.log(
         `[ipaymu-callback] Refund ${referenceId}: ${result.status || "UNHANDLED"}`,
@@ -431,6 +644,8 @@ router.post(
       provider: "ipaymu",
       orderId: referenceId,
       transactionId: payload.trx_id || null,
+      sessionId: payload.sid || null,
+      merchant: merchant || null,
       transactionStatus: payload.status || String(payload.status_code ?? ""),
       grossAmount: Number.isFinite(amount) ? amount : null,
       paymentType,
@@ -449,6 +664,7 @@ router.post(
         paymentType,
         transactionTime: normalizeTransactionTime(payload.paid_at) || nowIso(),
         transactionId: payload.trx_id || undefined,
+        sessionId: payload.sid || undefined,
         paidOff: payload.paid_off,
         settlementStatus: payload.settlement_status,
         isEscrow: payload.is_escrow,

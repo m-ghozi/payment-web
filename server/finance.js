@@ -19,6 +19,23 @@ export function computeSettlement({ amount, paidOff }) {
   return { gross, net, fee: Math.max(0, gross - net) };
 }
 
+/**
+ * Hitung nominal refund yang masih boleh dikembalikan.
+ * `requested` berasal dari callback iPaymu; jika tidak ada/ tidak valid,
+ * kembalikan sisa penuh. Tidak pernah melebihi dana bersih yang pernah
+ * dikreditkan dikurangi refund sebelumnya.
+ */
+export function computeRefundAmount(credited, refunded, requested) {
+  const total = Math.max(0, Math.round(Number(credited) || 0));
+  const already = Math.max(0, Math.round(Number(refunded) || 0));
+  const remaining = Math.max(0, total - already);
+  const wanted = Number(requested);
+  if (Number.isFinite(wanted) && wanted > 0) {
+    return Math.min(Math.round(wanted), remaining);
+  }
+  return remaining;
+}
+
 function rangeStats(transactions, from, to) {
   const inRange = transactions.filter((tx) => {
     const date = asDate(tx.createdAt);

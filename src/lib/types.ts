@@ -83,6 +83,8 @@ export interface Invoice {
   id: string;
   userId: string;
   code: string;
+  /** Token acak untuk URL publik; jangan gunakan `code` sebagai kunci publik. */
+  publicToken?: string;
   clientName: string;
   clientEmail: string;
   description: string;
@@ -93,6 +95,7 @@ export interface Invoice {
   paidAt?: string;
   paymentMethod?: string;
   lastReminderAt?: string;
+  refundedAmount?: number;
 }
 
 export interface Card {
@@ -125,6 +128,7 @@ export interface Topup {
   createdAt: string;
   expiresAt: string;
   paidAt?: string;
+  refundedAmount?: number;
 }
 
 export type NotificationType = "success" | "warning" | "info" | "security";
@@ -240,13 +244,6 @@ export interface NotificationsResponse {
 export interface AuthSession {
   user: User;
   account: Account;
-  demo?: boolean;
-}
-
-export interface DemoCredentials {
-  email: string;
-  password: string;
-  pin: string;
 }
 
 export interface PublicInvoice {
@@ -275,7 +272,6 @@ export interface PaymentGatewayConfig {
 }
 
 export interface AppConfig {
-  demoEnabled: boolean;
   simulatorEnabled: boolean;
 }
 

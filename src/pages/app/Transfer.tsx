@@ -41,7 +41,7 @@ const EMPTY: FormState = {
 
 export function Transfer() {
   usePageMeta("Transfer — Sagara");
-  const { account, patchAccount, isDemo } = useAuth();
+  const { account, patchAccount } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [form, setForm] = useState<FormState>(EMPTY);
@@ -302,7 +302,6 @@ export function Transfer() {
           </dl>
           <Field
             label="PIN keamanan"
-            hint={isDemo ? "PIN demo: 123456" : undefined}
             htmlFor="pin"
           >
             <Input

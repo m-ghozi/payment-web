@@ -1,8 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
+import { randomBytes } from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { config } from "./config.js";
-import { createEmptyData, createSeedData } from "./seed.js";
+import { createEmptyData } from "./seed.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const dataDir = process.env.DATA_DIR
@@ -23,10 +23,15 @@ function backupStore() {
   try {
     const day = new Date().toISOString().slice(0, 10);
     if (lastBackupDay === day) return;
-    fs.mkdirSync(backupDir, { recursive: true });
+    fs.mkdirSync(backupDir, { recursive: true, mode: 0o700 });
     const target = path.join(backupDir, `store-${day}.json`);
     if (!fs.existsSync(target)) {
       fs.copyFileSync(storePath, target);
+      try {
+        fs.chmodSync(target, 0o600);
+      } catch {
+        // chmod tidak didukung di sebagian filesystem; abaikan.
+      }
     }
     const files = fs
       .readdirSync(backupDir)
@@ -42,18 +47,24 @@ function backupStore() {
 }
 
 function initialData() {
-  return config.isProduction ? createEmptyData() : createSeedData();
+  return createEmptyData();
 }
 
 function ensureStore() {
-  fs.mkdirSync(dataDir, { recursive: true });
+  fs.mkdirSync(dataDir, { recursive: true, mode: 0o700 });
+  try {
+    fs.chmodSync(dataDir, 0o700);
+  } catch {
+    // Abaikan filesystem yang tidak mendukung chmod.
+  }
   if (!fs.existsSync(storePath)) {
     fs.writeFileSync(storePath, JSON.stringify(initialData(), null, 2), "utf8");
-    console.log(
-      config.isProduction
-        ? `[sagara] Store production kosong dibuat di ${storePath}`
-        : `[sagara] Data demo dibuat di ${storePath}`,
-    );
+    try {
+      fs.chmodSync(storePath, 0o600);
+    } catch {
+      // Abaikan.
+    }
+    console.log(`[sagara] Store kosong dibuat di ${storePath}`);
   }
 }
 
@@ -63,7 +74,7 @@ export function getDb() {
   try {
     cache = JSON.parse(fs.readFileSync(storePath, "utf8"));
   } catch (error) {
-    // Jangan pernah menimpa store yang rusak dengan data demo: berhenti dan
+    // Jangan pernah menimpa store yang rusak dengan data kosong: berhenti dan
     // minta operator memulihkan dari backup.
     console.error("[sagara] Gagal membaca store:", error);
     throw new Error(
@@ -79,14 +90,31 @@ export function saveDb(db = cache) {
   ensureStore();
   const tmp = `${storePath}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2), "utf8");
+  try {
+    fs.chmodSync(tmp, 0o600);
+  } catch {
+    // Abaikan.
+  }
   fs.renameSync(tmp, storePath);
   backupStore();
 }
 
-export function resetDb() {
-  cache = createSeedData();
-  saveDb(cache);
-  return cache;
+/**
+ * Migrasi data yang aman dijalankan saat startup.
+ * - Invoice lama diberi `publicToken` acak agar link publik tidak bisa
+ *   dienumerasi dari kode invoice yang berurutan.
+ */
+export function migrateDb() {
+  const db = getDb();
+  let changed = false;
+  for (const invoice of db.invoices || []) {
+    if (!invoice.publicToken) {
+      invoice.publicToken = randomBytes(16).toString("hex");
+      changed = true;
+    }
+  }
+  if (changed) saveDb(db);
+  return changed;
 }
 
 export function getUserById(id) {

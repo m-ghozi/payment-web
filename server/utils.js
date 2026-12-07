@@ -1,5 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { config } from "./config.js";
+
+/** Identitas akun demo lama; hanya dipakai untuk memblokir akses, bukan fitur. */
+export const LEGACY_DEMO_ID = "usr_demo";
+export const LEGACY_DEMO_EMAIL = "demo@sagara.id";
 
 export class HttpError extends Error {
   constructor(status, message, code = undefined) {
@@ -97,10 +100,6 @@ export function publicUser(user) {
     createdAt: user.createdAt,
     settings: user.settings,
   };
-}
-
-export function isDemoUser(user) {
-  return user.email.toLowerCase() === config.demoEmail;
 }
 
 export function toCsv(rows) {

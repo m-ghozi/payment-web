@@ -1,7 +1,6 @@
 import { Router } from "express";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
-import { config } from "../config.js";
 import {
   clearSessionCookie,
   requireAuth,
@@ -11,8 +10,9 @@ import {
 import { getAccount, getDb, getUserById, saveDb } from "../store.js";
 import {
   HttpError,
+  LEGACY_DEMO_EMAIL,
+  LEGACY_DEMO_ID,
   asyncHandler,
-  isDemoUser,
   nowIso,
   publicUser,
   uid,
@@ -46,10 +46,7 @@ router.post(
   "/register",
   asyncHandler(async (req, res) => {
     const payload = validate(registerSchema, req.body);
-    if (
-      config.isProduction &&
-      payload.email === config.demoEmail.toLowerCase()
-    ) {
+    if (payload.email === LEGACY_DEMO_EMAIL) {
       throw new HttpError(409, "Email tidak dapat digunakan.");
     }
     const db = getDb();
@@ -119,31 +116,14 @@ router.post(
       (item) => item.email.toLowerCase() === payload.email,
     );
     if (
-      config.isProduction &&
-      (user?.id === "usr_demo" || user?.email === config.demoEmail.toLowerCase())
+      user &&
+      (user.id === LEGACY_DEMO_ID ||
+        user.email.toLowerCase() === LEGACY_DEMO_EMAIL)
     ) {
       throw new HttpError(401, "Email atau kata sandi tidak sesuai.");
     }
     if (!user || !(await bcrypt.compare(payload.password, user.passwordHash))) {
       throw new HttpError(401, "Email atau kata sandi tidak sesuai.");
-    }
-    const token = signSession(user.id);
-    setSessionCookie(res, token);
-    res.json({ user: publicUser(user), account: getAccount(user.id) });
-  }),
-);
-
-router.post(
-  "/demo",
-  asyncHandler(async (_req, res) => {
-    if (config.isProduction) {
-      throw new HttpError(404, "Endpoint tidak ditemukan.", "NOT_FOUND");
-    }
-    const user = getDb().users.find(
-      (item) => item.email.toLowerCase() === config.demoEmail,
-    );
-    if (!user) {
-      throw new HttpError(503, "Akun demo tidak tersedia.");
     }
     const token = signSession(user.id);
     setSessionCookie(res, token);
@@ -166,21 +146,6 @@ router.get(
     res.json({
       user: publicUser(req.user),
       account: getAccount(req.user.id),
-      demo: isDemoUser(req.user),
-    });
-  }),
-);
-
-router.get(
-  "/demo-credentials",
-  asyncHandler(async (_req, res) => {
-    if (config.isProduction) {
-      throw new HttpError(404, "Endpoint tidak ditemukan.", "NOT_FOUND");
-    }
-    res.json({
-      email: config.demoEmail,
-      password: config.demoPassword,
-      pin: config.demoPin,
     });
   }),
 );

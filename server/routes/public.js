@@ -5,11 +5,30 @@ import { ipaymu } from "../services/ipaymu.js";
 import { applyPaymentSuccess } from "./webhooks.js";
 import { getDb, getUserById, saveDb } from "../store.js";
 import { HttpError, asyncHandler, nowIso, validate } from "../utils.js";
-import { findInvoiceByCode } from "./invoices.js";
+import { findPublicInvoice } from "./invoices.js";
 
 const router = Router();
 
 const PAYMENT_METHODS = ["qris", "va", "ewallet"];
+
+/**
+ * Bentuk invoice yang boleh dilihat publik. Jangan pernah mengembalikan objek
+ * invoice mentah: objek itu memuat userId, email pembeli, reference pembayaran,
+ * session ID, dan transaction ID.
+ */
+function publicInvoiceView(invoice) {
+  return {
+    code: invoice.code,
+    clientName: invoice.clientName,
+    description: invoice.description,
+    amount: invoice.amount,
+    status: invoice.status,
+    dueDate: invoice.dueDate,
+    createdAt: invoice.createdAt,
+    paidAt: invoice.paidAt || null,
+    paymentMethod: invoice.paymentMethod || null,
+  };
+}
 
 function paymentMethodLabel(method) {
   if (method === "qris") return "QRIS (iPaymu)";
@@ -21,23 +40,13 @@ function paymentMethodLabel(method) {
 router.get(
   "/invoices/:code",
   asyncHandler(async (req, res) => {
-    const invoice = findInvoiceByCode(req.params.code);
+    const invoice = findPublicInvoice(req.params.code);
     if (!invoice || invoice.status === "dibatalkan") {
       throw new HttpError(404, "Invoice tidak ditemukan.");
     }
     const owner = getUserById(invoice.userId);
     res.json({
-      invoice: {
-        code: invoice.code,
-        clientName: invoice.clientName,
-        description: invoice.description,
-        amount: invoice.amount,
-        status: invoice.status,
-        dueDate: invoice.dueDate,
-        createdAt: invoice.createdAt,
-        paidAt: invoice.paidAt || null,
-        paymentMethod: invoice.paymentMethod || null,
-      },
+      invoice: publicInvoiceView(invoice),
       merchant: {
         name: owner?.company || "Sagara Merchant",
         ownerName: owner?.name || "",
@@ -58,7 +67,6 @@ router.get(
   "/app-config",
   asyncHandler(async (_req, res) => {
     res.json({
-      demoEnabled: !config.isProduction,
       simulatorEnabled: !config.isProduction,
     });
   }),
@@ -76,7 +84,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const payload = validate(checkoutSchema, req.body || {});
     const db = getDb();
-    const invoice = findInvoiceByCode(req.params.code);
+    const invoice = findPublicInvoice(req.params.code);
     if (!invoice || invoice.status === "dibatalkan" || invoice.status === "refund") {
       throw new HttpError(404, "Invoice tidak ditemukan.");
     }
@@ -84,6 +92,7 @@ router.post(
       throw new HttpError(409, "Invoice ini sudah lunas.");
     }
 
+    const publicId = invoice.publicToken || invoice.code;
     const referenceId = `${invoice.code}-${Date.now().toString(36)}`;
     const checkout = await ipaymu.createPayment({
       referenceId,
@@ -95,12 +104,16 @@ router.post(
         phone: payload.payerPhone || undefined,
       },
       paymentMethod: payload.method,
-      returnUrl: `${config.publicUrl}/i/${invoice.code}?status=finish`,
+      returnUrl: `${config.publicUrl}/i/${publicId}?status=finish`,
       notifyUrl: `${config.publicUrl}/api/webhooks/ipaymu`,
-      cancelUrl: `${config.publicUrl}/i/${invoice.code}?status=cancel`,
+      cancelUrl: `${config.publicUrl}/i/${publicId}?status=cancel`,
     });
 
     invoice.paymentReference = referenceId;
+    invoice.paymentReferences = [
+      ...(invoice.paymentReferences || []),
+      referenceId,
+    ].slice(-10);
     invoice.paymentSessionId = checkout.sessionId || null;
     invoice.paymentUrl = checkout.url || null;
     invoice.paymentMethod = paymentMethodLabel(payload.method);
@@ -119,11 +132,11 @@ router.post(
 router.get(
   "/invoices/:code/payment-status",
   asyncHandler(async (req, res) => {
-    const invoice = findInvoiceByCode(req.params.code);
+    const invoice = findPublicInvoice(req.params.code);
     if (!invoice) throw new HttpError(404, "Invoice tidak ditemukan.");
 
     if (invoice.status === "lunas") {
-      res.json({ status: "lunas", invoice });
+      res.json({ status: "lunas", invoice: publicInvoiceView(invoice) });
       return;
     }
 
@@ -139,14 +152,14 @@ router.get(
             paidOff: statusRes.paidOff,
           });
         }
-        res.json({ status: invoice.status, invoice, gatewayStatus: statusRes });
+        res.json({ status: invoice.status, invoice: publicInvoiceView(invoice) });
         return;
       }
     } catch {
       // Abaikan kegagalan cek ke iPaymu; status lokal tetap dikembalikan.
     }
 
-    res.json({ status: invoice.status, invoice });
+    res.json({ status: invoice.status, invoice: publicInvoiceView(invoice) });
   }),
 );
 

@@ -78,7 +78,7 @@ export function Invoices() {
   });
 
   async function share(invoice: Invoice) {
-    const url = `${window.location.origin}/i/${invoice.code}`;
+    const url = `${window.location.origin}/i/${invoice.publicToken || invoice.code}`;
     const ok = await copyText(url);
     toast[ok ? "success" : "error"](ok ? "Tautan tersalin" : "Gagal menyalin", ok ? url : "Coba lagi.");
   }
@@ -192,7 +192,7 @@ export function Invoices() {
                       </button>
                       <a
                         className="icon-btn"
-                        href={`/i/${invoice.code}`}
+                        href={`/i/${invoice.publicToken || invoice.code}`}
                         target="_blank"
                         rel="noreferrer"
                         title="Lihat halaman pembayaran"
@@ -234,7 +234,7 @@ export function Invoices() {
                 <Copy size={18} />
                 <span><strong>Salin tautan pembayaran</strong><small>Kirim ke email klien</small></span>
               </button>
-              <a href={`/i/${selected.code}`} target="_blank" rel="noreferrer">
+              <a href={`/i/${selected.publicToken || selected.code}`} target="_blank" rel="noreferrer">
                 <ExternalLink size={18} />
                 <span><strong>Lihat halaman klien</strong><small>Pratinjau tampilan pembayaran</small></span>
               </a>

@@ -1,4 +1,5 @@
 import { Router } from "express";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { requireAuth } from "../auth.js";
 import {
@@ -114,6 +115,10 @@ router.post(
       id: uid("inv"),
       userId: req.userId,
       code: nextInvoiceCode(db),
+      // Token acak untuk link publik. Kode invoice tetap berurutan untuk
+      // kebutuhan internal, tetapi tidak boleh menjadi satu-satunya kunci
+      // halaman publik.
+      publicToken: randomBytes(16).toString("hex"),
       clientName: payload.clientName,
       clientEmail: payload.clientEmail || "",
       description: payload.description,
@@ -188,6 +193,24 @@ router.post(
 export function findInvoiceByCode(code) {
   return getDb().invoices.find(
     (invoice) => invoice.code.toLowerCase() === code.toLowerCase(),
+  );
+}
+
+/**
+ * Cari invoice dari identifier yang dipakai di link publik.
+ * Utamakan `publicToken` acak; kode invoice hanya dipakai sebagai fallback
+ * untuk data lama yang belum dimigrasi.
+ */
+export function findPublicInvoice(identifier) {
+  const value = String(identifier || "").trim();
+  if (!value) return null;
+  return (
+    getDb().invoices.find(
+      (invoice) =>
+        (invoice.publicToken && invoice.publicToken === value) ||
+        (!invoice.publicToken &&
+          invoice.code.toLowerCase() === value.toLowerCase()),
+    ) || null
   );
 }
 
