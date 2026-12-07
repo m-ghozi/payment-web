@@ -19,9 +19,9 @@ export const BUSINESS = {
   owner: "",
   // TODO: isi Nomor Induk Berusaha (NIB) bila sudah ada; kosongkan jika belum.
   nib: "",
-  // TODO: ganti dengan alamat operasional lengkap (jalan, nomor, kelurahan,
-  // kota, kode pos). "Jakarta, Indonesia" belum memenuhi syarat alamat usaha.
-  address: "Jakarta, Indonesia",
+  // Alamat operasional. Lengkapi dengan jalan, nomor, kelurahan, dan kode pos
+  // bila tersedia agar sepenuhnya sesuai syarat verifikasi iPaymu.
+  address: "Kabupaten Tanah Datar, Sumatera Barat, Indonesia",
   email: "shirolabsid@gmail.com",
   whatsapp: "089505258787",
   hours: "Senin–Jumat, 09.00–18.00 WIB",
