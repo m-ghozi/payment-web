@@ -364,6 +364,30 @@
   padding-bottom: 1px;
 }
 
+.auth__legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 22px;
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
+.auth__legal a {
+  color: var(--muted);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.auth__legal a:hover {
+  color: var(--ink);
+}
+
+.auth__legal span {
+  opacity: 0.5;
+}
+
 @media (max-width: 900px) {
   .auth {
     grid-template-columns: 1fr;

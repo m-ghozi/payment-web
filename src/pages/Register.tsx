@@ -143,7 +143,23 @@ export function Register() {
             checked={agree}
             onChange={(event) => setAgree(event.target.checked)}
           />
-          Saya menyetujui ketentuan layanan dan kebijakan privasi Sagara.
+          <span>
+            Saya menyetujui{" "}
+            <Link
+              to="/syarat-ketentuan"
+              onClick={(event) => event.stopPropagation()}
+            >
+              Syarat &amp; Ketentuan
+            </Link>{" "}
+            dan{" "}
+            <Link
+              to="/kebijakan-privasi"
+              onClick={(event) => event.stopPropagation()}
+            >
+              Kebijakan Privasi
+            </Link>{" "}
+            Sagara.
+          </span>
         </label>
         {error && <p className="auth__error">{error}</p>}
         <button className="btn btn--block btn--lg" type="submit" disabled={busy}>

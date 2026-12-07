@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { PageHeader } from "../../components/ui";
 import { usePageMeta } from "../../lib/hooks";
+import { BUSINESS } from "../../lib/legal";
 
 const TOPICS = [
   {
@@ -142,12 +143,12 @@ export function Help() {
             <span className="contact-card__icon"><MessageCircle size={20} /></span>
             <h3>Masih butuh bantuan?</h3>
             <p>Tim dukungan kami tersedia pada jam kerja untuk membantu masalah teknis maupun pertanyaan produk.</p>
-            <a className="btn btn--lime btn--block" href="mailto:halo@sagara.id">
+            <a className="btn btn--lime btn--block" href={`mailto:${BUSINESS.email}`}>
               <Mail size={16} /> Email kami
             </a>
             <div className="contact-card__meta">
-              <span>halo@sagara.id</span>
-              <span>Sen–Jum · 09.00–18.00 WIB</span>
+              <span>{BUSINESS.email}</span>
+              <span>{BUSINESS.hours}</span>
             </div>
           </div>
           <div className="help-note">

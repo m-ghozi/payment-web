@@ -133,6 +133,32 @@ URL callback yang didaftarkan di iPaymu Dashboard (Integration → Setting → C
 - Biaya gateway dan dana bersih (`paid_off`) dicatat terpisah: saldo dikredit sebesar dana bersih, selisih biaya menjadi transaksi `biaya`. Refund dari iPaymu membalik saldo secara idempoten.
 - Jalankan `npm test` untuk unit test perhitungan settlement dan penomoran invoice.
 
+### Kesiapan Verifikasi iPaymu
+
+Halaman publik yang wajib aktif sebelum submit verifikasi:
+
+| Halaman | URL | Isi minimum |
+|---|---|---|
+| FAQ | `/faq` | Layanan, legalitas, cara pakai, perlindungan data, kontak |
+| Syarat & Ketentuan | `/syarat-ketentuan` | 10 poin sesuai panduan iPaymu |
+| Kebijakan Refund | `/kebijakan-refund` | Ruang lingkup, pembatalan, syarat, prosedur, waktu, metode, kontak |
+| Kebijakan Privasi | `/kebijakan-privasi` | Data, tujuan, pembagian, keamanan, retensi, hak pengguna |
+
+Identitas usaha, email, nomor WhatsApp, alamat operasional, NIB, media sosial, dan jam layanan diatur di satu tempat: `src/lib/legal.ts`. Sebelum submit:
+
+- **Ganti nomor WhatsApp placeholder** dan pastikan email/WhatsApp aktif — tim iPaymu dapat menguji kanal ini.
+- Isi **alamat operasional lengkap** (jalan, nomor, kelurahan, kota, kode pos), bukan hanya nama kota.
+- Isi `owner` (nama pemilik/penanggung jawab sesuai KTP) dan `nib` bila sudah tersedia; keduanya tampil otomatis di halaman legal.
+- Isi `socials` bila ada media sosial resmi; kanal ini muncul di FAQ dan footer beranda.
+
+Checklist sebelum submit:
+- Domain publik HTTPS aktif dan URL website diisi di dashboard iPaymu.
+- IP server statis didaftarkan pada menu Integrasi → Validasi IP.
+- Alur checkout invoice/top up benar-benar sampai ke halaman pembayaran iPaymu (bukan simulator).
+- Halaman legal dapat dibuka tanpa login dan ditautkan dari footer beranda, halaman masuk, serta halaman invoice publik.
+- FAQ, Syarat & Ketentuan, dan Kebijakan Refund memakai identitas serta kanal kontak yang sama.
+- Kebijakan Refund mencantumkan jendela pembatalan 1×24 jam dan peran merchant untuk pesanan invoice.
+
 ## Struktur
 
 ```
