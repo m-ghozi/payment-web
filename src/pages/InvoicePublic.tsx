@@ -5,16 +5,19 @@ import {
   ArrowRight,
   CheckCircle2,
   Download,
+  Landmark,
   LockKeyhole,
+  QrCode,
   ReceiptText,
   Share2,
   ShieldCheck,
+  Wallet,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { Field, Input, Skeleton, Spinner, StatusBadge } from "../components/ui";
 import { api, ApiError } from "../lib/api";
-import { openSnapPopup } from "../lib/midtrans";
+import { startIpaymuCheckout } from "../lib/ipaymu";
 import { useToast } from "../contexts/ToastContext";
 import { copyText, formatDate, formatIDR } from "../lib/format";
 import {
@@ -26,20 +29,32 @@ import { usePageMeta } from "../lib/hooks";
 import type { InvoiceStatus } from "../lib/types";
 
 const METHODS: {
-  value: "midtrans";
+  value: "qris" | "va" | "ewallet";
   label: string;
   note: string;
   icon: LucideIcon;
   badge?: string;
 }[] = [
-    {
-      value: "midtrans",
-      label: "Midtrans Payment Gateway",
-      note: "QRIS, VA BCA/Mandiri/BNI/BRI, Kartu Kredit, GoPay",
-      icon: ShieldCheck,
-      badge: "Gateway",
-    }
-  ];
+  {
+    value: "qris",
+    label: "QRIS",
+    note: "Scan dari aplikasi pembayaran apa saja",
+    icon: QrCode,
+    badge: "Instan",
+  },
+  {
+    value: "va",
+    label: "Virtual Account",
+    note: "BCA, Mandiri, BNI, BRI, Permata",
+    icon: Landmark,
+  },
+  {
+    value: "ewallet",
+    label: "E-Wallet",
+    note: "GoPay, OVO, DANA, ShopeePay",
+    icon: Wallet,
+  },
+];
 
 interface PaidResult {
   code: string;
@@ -57,8 +72,7 @@ export function InvoicePublic() {
   const toast = useToast();
   const [payerName, setPayerName] = useState("");
   const [payerEmail, setPayerEmail] = useState("");
-  const [method, setMethod] = useState<(typeof METHODS)[number]["value"]>("midtrans");
-  const [paid, setPaid] = useState<PaidResult | null>(null);
+  const [method, setMethod] = useState<(typeof METHODS)[number]["value"]>("qris");
   const [awaitingPayment, setAwaitingPayment] = useState(false);
   const [receiptBusy, setReceiptBusy] = useState<"download" | "share" | null>(null);
 
@@ -70,13 +84,12 @@ export function InvoicePublic() {
   const invoice = data?.invoice;
 
   /**
-   * Rekonsiliasi status langsung ke Midtrans, lalu ambil ulang data invoice.
-   * Dipakai sebagai jaring pengaman bila webhook belum/tidak sampai ke server
-   * (mis. saat development lokal).
+   * Rekonsiliasi status pembayaran, lalu ambil ulang data invoice.
+   * Dipakai sebagai jaring pengaman bila callback belum/tidak sampai ke server.
    */
-  const syncMidtransStatus = async () => {
+  const syncPaymentStatus = async () => {
     try {
-      await api.public.invoiceMidtransStatus(code);
+      await api.public.invoicePaymentStatus(code);
     } catch {
       // Abaikan: tetap coba refetch data lokal di bawah.
     }
@@ -87,8 +100,8 @@ export function InvoicePublic() {
   useEffect(() => {
     if (!awaitingPayment || invoice?.status === "lunas") return;
     const timer = window.setInterval(() => {
-      void syncMidtransStatus();
-    }, 8000);
+      void syncPaymentStatus();
+    }, 5000);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [awaitingPayment, invoice?.status, code]);
@@ -98,9 +111,20 @@ export function InvoicePublic() {
     if (invoice?.status === "lunas") setAwaitingPayment(false);
   }, [invoice?.status]);
 
-  const paySnap = useMutation({
+  // Saat kembali dari halaman checkout iPaymu, mulai pantau status.
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get("status");
+    if (status === "finish") {
+      setAwaitingPayment(true);
+      void syncPaymentStatus();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code]);
+
+  const payGateway = useMutation({
     mutationFn: () =>
-      api.public.invoiceSnapToken(code, {
+      api.public.invoiceCheckout(code, {
+        method,
         payerName: payerName.trim() || invoice?.clientName,
         payerEmail: payerEmail.trim() || undefined,
       }),
@@ -108,56 +132,32 @@ export function InvoicePublic() {
       if (result.warning) {
         toast.info("Mode Simulasi", result.warning);
       } else {
-        toast.info("Membuka Midtrans Snap", "Selesaikan pembayaran Anda.");
+        toast.info("Mengalihkan ke iPaymu", "Selesaikan pembayaran di halaman iPaymu.");
       }
-      await openSnapPopup(
-        result.token,
-        {
-          onSuccess: async () => {
-            toast.success("Pembayaran berhasil!", "Memperbarui status invoice...");
-            setAwaitingPayment(true);
-            await syncMidtransStatus();
-          },
-          onPending: async () => {
-            toast.info("Pembayaran menunggu verifikasi", "Status akan diperbarui otomatis.");
-            setAwaitingPayment(true);
-            await syncMidtransStatus();
-          },
-          onError: () => {
-            setAwaitingPayment(false);
-            toast.error("Pembayaran dibatalkan atau gagal", "Silakan coba lagi.");
-          },
-          onClose: async () => {
-            await syncMidtransStatus();
-          },
+      await startIpaymuCheckout(result, {
+        onSuccess: async () => {
+          toast.success("Pembayaran berhasil!", "Memperbarui status invoice...");
+          setAwaitingPayment(true);
+          await syncPaymentStatus();
         },
-        {
-          snapScriptUrl: result.snapScriptUrl,
-          clientKey: result.clientKey,
-          isSimulated: result.isSimulated,
-          orderId: result.orderId,
+        onPending: async () => {
+          toast.info("Pembayaran menunggu verifikasi", "Status akan diperbarui otomatis.");
+          setAwaitingPayment(true);
+          await syncPaymentStatus();
         },
-      );
+        onError: () => {
+          setAwaitingPayment(false);
+          toast.error("Pembayaran dibatalkan atau gagal", "Silakan coba lagi.");
+        },
+        onClose: async () => {
+          await syncPaymentStatus();
+        },
+      });
     },
-    onError: (caught) => toast.error("Gagal memulai Midtrans", (caught as Error).message),
+    onError: (caught) => toast.error("Gagal memulai iPaymu", (caught as Error).message),
   });
 
-  const pay = useMutation({
-    mutationFn: () =>
-      api.public.payInvoice(code, {
-        method: method === "midtrans" ? "qris" : method,
-        payerName,
-        payerEmail,
-      }),
-    onSuccess: (result) => {
-      setPaid(result.invoice);
-      toast.success("Pembayaran berhasil", "Terima kasih, invoice sudah lunas.");
-    },
-    onError: (caught) => toast.error("Pembayaran gagal", (caught as Error).message),
-  });
-
-  const alreadyPaid = invoice?.status === "lunas";
-  const success = paid || (alreadyPaid && invoice ? {
+  const success = invoice?.status === "lunas" ? {
     code: invoice.code,
     status: "lunas",
     paidAt: invoice.paidAt || "",
@@ -165,7 +165,7 @@ export function InvoicePublic() {
     amount: invoice.amount,
     clientName: invoice.clientName,
     description: invoice.description,
-  } : null);
+  } : null;
 
   const buildReceipt = (result: PaidResult) => ({
     code: result.code,
@@ -234,11 +234,7 @@ export function InvoicePublic() {
       toast.error("Nama pembayar wajib diisi", "Minimal 2 karakter.");
       return;
     }
-    if (method === "midtrans") {
-      paySnap.mutate();
-    } else {
-      pay.mutate();
-    }
+    payGateway.mutate();
   }
 
   return (
@@ -390,22 +386,16 @@ export function InvoicePublic() {
                 <button
                   className="btn btn--lg btn--block"
                   type="submit"
-                  disabled={pay.isPending || paySnap.isPending}
+                  disabled={payGateway.isPending}
                 >
-                  {pay.isPending || paySnap.isPending ? <Spinner /> : <LockKeyhole size={17} />}
-                  {paySnap.isPending
-                    ? "Menghubungkan Midtrans…"
-                    : pay.isPending
-                      ? "Memproses…"
-                      : method === "midtrans"
-                        ? `Bayar dengan Midtrans Snap (${formatIDR(invoice.amount)})`
-                        : `Bayar ${formatIDR(invoice.amount)}`}
-                  {!pay.isPending && !paySnap.isPending && <ArrowRight size={17} />}
+                  {payGateway.isPending ? <Spinner /> : <LockKeyhole size={17} />}
+                  {payGateway.isPending
+                    ? "Menghubungkan iPaymu…"
+                    : `Bayar ${formatIDR(invoice.amount)}`}
+                  {!payGateway.isPending && <ArrowRight size={17} />}
                 </button>
                 <p className="invoice-checkout__note">
-                  {method === "midtrans"
-                    ? "Transaksi diproses secara aman melalui Midtrans Snap Gateway (mendukung QRIS, VA, E-Wallet & Kartu)."
-                    : "Ini adalah lingkungan demo. Tidak ada dana sungguhan yang diproses."}
+                  Transaksi diproses secara aman melalui iPaymu (QRIS, Virtual Account, dan E-Wallet).
                 </p>
               </form>
             </section>

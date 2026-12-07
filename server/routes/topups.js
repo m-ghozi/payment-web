@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { config } from "../config.js";
 import { requireAuth } from "../auth.js";
-import { midtrans } from "../services/midtrans.js";
+import { ipaymu } from "../services/ipaymu.js";
 import { applyPaymentSuccess } from "./webhooks.js";
 import {
   addNotification,
@@ -15,7 +15,6 @@ import {
   HttpError,
   asyncHandler,
   formatIdr,
-  generateVa,
   nowIso,
   uid,
   validate,
@@ -25,13 +24,22 @@ const router = Router();
 router.use(requireAuth);
 
 const METHODS = {
-  midtrans: { label: "Midtrans Payment Gateway (Snap)", bank: null },
+  ipaymu: { label: "iPaymu Payment Gateway", bank: null },
   va_bca: { label: "BCA Virtual Account", bank: "BCA" },
   va_mandiri: { label: "Mandiri Virtual Account", bank: "Mandiri" },
   va_bni: { label: "BNI Virtual Account", bank: "BNI" },
+  va_bri: { label: "BRI Virtual Account", bank: "BRI" },
+  va_permata: { label: "Permata Virtual Account", bank: "Permata" },
   qris: { label: "QRIS", bank: null },
   ewallet: { label: "GoPay / OVO / DANA", bank: null },
 };
+
+function gatewayMethod(topup) {
+  if (topup.method === "qris") return "qris";
+  if (topup.method === "ewallet") return "ewallet";
+  if (topup.method.startsWith("va_")) return "va";
+  return undefined;
+}
 
 function recalcPending(db, userId) {
   const account = getAccount(userId);
@@ -72,7 +80,7 @@ router.post(
       amount: payload.amount,
       method: payload.method,
       methodLabel: method.label,
-      vaNumber: method.bank ? generateVa(method.bank) : null,
+      vaNumber: null,
       status: "menunggu",
       createdAt: nowIso(),
       expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString(),
@@ -150,7 +158,7 @@ router.post(
 );
 
 router.post(
-  "/:id/snap-token",
+  "/:id/checkout",
   asyncHandler(async (req, res) => {
     const db = getDb();
     const topup = db.topups.find(
@@ -161,43 +169,39 @@ router.post(
       throw new HttpError(409, "Top up ini sudah lunas.");
     }
 
-    const orderId = `${topup.id}-${Date.now().toString().slice(-4)}`;
-    topup.midtransOrderId = orderId;
-    saveDb(db);
-
+    const referenceId = `${topup.id}-${Date.now().toString(36)}`;
     const user = db.users.find((u) => u.id === req.userId);
-    const snapResult = await midtrans.createSnapTransaction({
-      orderId,
+
+    const checkout = await ipaymu.createPayment({
+      referenceId,
       amount: topup.amount,
+      description: `Top Up Saldo Sagara #${topup.id}`,
       customer: {
         name: user?.name || "Pengguna Sagara",
         email: user?.email || undefined,
         phone: user?.phone || undefined,
       },
-      items: [
-        {
-          id: topup.id,
-          price: topup.amount,
-          quantity: 1,
-          name: `Top Up Saldo Sagara #${topup.id}`.slice(0, 50),
-        },
-      ],
-      callbacks: {
-        finish: `${config.clientOrigin}/app/topup?status=finish`,
-      },
+      paymentMethod: gatewayMethod(topup),
+      returnUrl: `${config.publicUrl}/app/topup?status=finish`,
+      notifyUrl: `${config.publicUrl}/api/webhooks/ipaymu`,
+      cancelUrl: `${config.publicUrl}/app/topup?status=cancel`,
     });
 
+    topup.paymentReference = referenceId;
+    topup.paymentSessionId = checkout.sessionId || null;
+    topup.paymentUrl = checkout.url || null;
+    saveDb(db);
+
     res.json({
-      ...snapResult,
-      clientKey: midtrans.getPublicConfig().clientKey,
-      snapScriptUrl: midtrans.getPublicConfig().snapScriptUrl,
-      isProduction: midtrans.getPublicConfig().isProduction,
+      ...checkout,
+      referenceId,
+      paymentGateway: ipaymu.getPublicConfig(),
     });
   }),
 );
 
 router.get(
-  "/:id/midtrans-status",
+  "/:id/payment-status",
   asyncHandler(async (req, res) => {
     const db = getDb();
     const topup = db.topups.find(
@@ -210,21 +214,26 @@ router.get(
       return;
     }
 
-    const orderId = topup.midtransOrderId || topup.id;
     try {
-      const statusRes = await midtrans.getTransactionStatus(orderId);
-      if (statusRes.normalizedStatus === "PAID") {
-        applyPaymentSuccess({
-          orderId,
-          amount: topup.amount,
-          paymentType: statusRes.paymentType,
-          transactionTime: statusRes.settlementTime || statusRes.transactionTime,
-        });
+      if (topup.paymentTrxId) {
+        const statusRes = await ipaymu.checkTransaction(topup.paymentTrxId);
+        if (statusRes.normalizedStatus === "PAID") {
+          applyPaymentSuccess({
+            referenceId: topup.paymentReference || topup.id,
+            amount: topup.amount,
+            paymentType: statusRes.paymentType || "iPaymu",
+            transactionTime: statusRes.paidAt || nowIso(),
+            transactionId: topup.paymentTrxId,
+          });
+        }
+        res.json({ status: topup.status, topup, gatewayStatus: statusRes });
+        return;
       }
-      res.json({ status: topup.status, topup, midtransStatus: statusRes });
     } catch {
-      res.json({ status: topup.status, topup });
+      // Abaikan kegagalan cek ke iPaymu; status lokal tetap dikembalikan.
     }
+
+    res.json({ status: topup.status, topup });
   }),
 );
 

@@ -113,6 +113,10 @@ export interface Topup {
   methodLabel: string;
   vaNumber: string | null;
   status: "menunggu" | "berhasil" | "kedaluwarsa";
+  paymentReference?: string;
+  paymentUrl?: string | null;
+  paymentSessionId?: string | null;
+  paymentMethod?: string;
   createdAt: string;
   expiresAt: string;
   paidAt?: string;
@@ -256,33 +260,30 @@ export interface PublicInvoice {
     name: string;
     ownerName: string;
   };
-  midtrans?: PaymentGatewayConfig;
+  paymentGateway?: PaymentGatewayConfig;
 }
 
 export interface PaymentGatewayConfig {
+  provider: string;
   configured: boolean;
-  clientKey: string;
   isProduction: boolean;
-  snapScriptUrl: string;
 }
 
-export interface SnapTokenResponse {
-  token: string;
-  redirectUrl: string;
-  orderId: string;
+export interface CheckoutSessionResponse {
+  url: string | null;
+  referenceId: string;
+  sessionId?: string | null;
   isSimulated?: boolean;
-  clientKey?: string;
-  snapScriptUrl?: string;
-  isProduction?: boolean;
   warning?: string;
+  paymentGateway?: PaymentGatewayConfig;
 }
 
 export interface GatewaySettingsInfo {
   provider: string;
   isConfigured: boolean;
   isProduction: boolean;
-  serverKeyMasked: string;
-  clientKeyMasked: string;
+  vaMasked: string;
+  apiKeyMasked: string;
   webhookUrl: string;
   supportedMethods: string[];
 }

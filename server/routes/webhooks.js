@@ -1,6 +1,5 @@
 import { Router } from "express";
-import { z } from "zod";
-import { midtrans } from "../services/midtrans.js";
+import { ipaymu } from "../services/ipaymu.js";
 import {
   addNotification,
   addTransaction,
@@ -19,36 +18,37 @@ import { findInvoiceByCode } from "./invoices.js";
 
 const router = Router();
 
-function formatPaymentType(type) {
-  if (!type) return "Midtrans";
-  const map = {
-    qris: "QRIS (Midtrans)",
-    gopay: "GoPay (Midtrans)",
-    shopeepay: "ShopeePay (Midtrans)",
-    bank_transfer: "Virtual Account (Midtrans)",
-    echannel: "Mandiri Bill (Midtrans)",
-    credit_card: "Kartu Kredit/Debit (Midtrans)",
-    cstore: "Retail Outlet (Midtrans)",
-    akulaku: "Akulaku PayLater (Midtrans)",
-    kredivo: "Kredivo (Midtrans)",
-  };
-  return map[type] || `Midtrans (${type.replace(/_/g, " ")})`;
+/**
+ * iPaymu mengirim waktu dalam format "YYYY-MM-DD HH:mm:ss" (WIB, UTC+7).
+ * Normalisasi ke ISO agar konsisten di seluruh aplikasi.
+ */
+function normalizeTransactionTime(value) {
+  if (!value) return null;
+  const match = String(value).match(
+    /^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})$/,
+  );
+  if (!match) {
+    const parsed = new Date(value);
+    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+  }
+  const [, y, mo, d, h, mi, s] = match;
+  return new Date(`${y}-${mo}-${d}T${h}:${mi}:${s}+07:00`).toISOString();
 }
 
 /**
  * Helper untuk memproses notifikasi pembayaran yang berhasil
  */
-export function applyPaymentSuccess({ orderId, amount, paymentType, transactionTime }) {
+export function applyPaymentSuccess({ referenceId, amount, paymentType, transactionTime, transactionId }) {
   const db = getDb();
 
   // 1. Cek apakah ini Invoice
   const invoice =
-    findInvoiceByCode(orderId) ||
+    findInvoiceByCode(referenceId) ||
     db.invoices.find(
       (inv) =>
-        inv.code === orderId ||
-        orderId.startsWith(inv.code) ||
-        inv.midtransOrderId === orderId,
+        inv.code === referenceId ||
+        referenceId.startsWith(inv.code) ||
+        inv.paymentReference === referenceId,
     );
 
   if (invoice) {
@@ -58,7 +58,8 @@ export function applyPaymentSuccess({ orderId, amount, paymentType, transactionT
 
     invoice.status = "lunas";
     invoice.paidAt = transactionTime || nowIso();
-    invoice.paymentMethod = formatPaymentType(paymentType);
+    invoice.paymentMethod = paymentType || "iPaymu";
+    if (transactionId) invoice.paymentTrxId = String(transactionId);
 
     const account = getAccount(invoice.userId);
     if (account) {
@@ -74,18 +75,18 @@ export function applyPaymentSuccess({ orderId, amount, paymentType, transactionT
       method: invoice.paymentMethod,
       amount: invoice.amount,
       status: "berhasil",
-      note: `Dibayar via Gateway Midtrans (${paymentType || "online"})`,
+      note: `Dibayar via iPaymu (${paymentType || "online"})`,
       reference: invoice.code,
       meta: {
         invoiceId: invoice.id,
-        orderId,
+        referenceId,
         paymentType,
-        gateway: "midtrans",
+        gateway: "ipaymu",
       },
     });
 
     addNotification(invoice.userId, {
-      title: "Invoice dibayar via Midtrans",
+      title: "Invoice dibayar via iPaymu",
       body: `${invoice.code} sebesar ${formatIdr(invoice.amount)} telah dibayar oleh ${invoice.clientName}.`,
       type: "success",
       href: "/app/invoice",
@@ -98,10 +99,10 @@ export function applyPaymentSuccess({ orderId, amount, paymentType, transactionT
   // 2. Cek apakah ini Topup
   const topup = db.topups.find(
     (item) =>
-      item.id === orderId ||
-      item.midtransOrderId === orderId ||
-      orderId.startsWith(item.id) ||
-      (item.reference && orderId.includes(item.reference)),
+      item.id === referenceId ||
+      item.paymentReference === referenceId ||
+      referenceId.startsWith(item.id) ||
+      (item.reference && referenceId.includes(item.reference)),
   );
 
   if (topup) {
@@ -111,7 +112,8 @@ export function applyPaymentSuccess({ orderId, amount, paymentType, transactionT
 
     topup.status = "berhasil";
     topup.paidAt = transactionTime || nowIso();
-    topup.paymentMethod = formatPaymentType(paymentType);
+    topup.paymentMethod = paymentType || "iPaymu";
+    if (transactionId) topup.paymentTrxId = String(transactionId);
 
     const account = getAccount(topup.userId);
     if (account) {
@@ -124,27 +126,27 @@ export function applyPaymentSuccess({ orderId, amount, paymentType, transactionT
     const tx = db.transactions.find((t) => t.meta?.topupId === topup.id);
     if (tx) {
       tx.status = "berhasil";
-      tx.method = formatPaymentType(paymentType);
-      tx.note = "Pembayaran via Midtrans berhasil";
+      tx.method = topup.paymentMethod;
+      tx.note = "Pembayaran via iPaymu berhasil";
       tx.createdAt = nowIso();
     } else {
       addTransaction(topup.userId, {
         type: "topup",
         direction: "in",
-        title: "Top up saldo via Midtrans",
-        counterparty: "Midtrans Payment Gateway",
+        title: "Top up saldo via iPaymu",
+        counterparty: "iPaymu Payment Gateway",
         category: "topup",
-        method: formatPaymentType(paymentType),
+        method: topup.paymentMethod,
         amount: topup.amount,
         status: "berhasil",
-        note: "Pembayaran Midtrans berhasil",
+        note: "Pembayaran iPaymu berhasil",
         reference: `TOP-${topup.id.slice(-6).toUpperCase()}`,
-        meta: { topupId: topup.id, orderId, gateway: "midtrans" },
+        meta: { topupId: topup.id, referenceId, gateway: "ipaymu" },
       });
     }
 
     addNotification(topup.userId, {
-      title: "Top up Midtrans berhasil",
+      title: "Top up iPaymu berhasil",
       body: `Saldo Anda bertambah ${formatIdr(topup.amount)}.`,
       type: "success",
       href: "/app/transaksi",
@@ -157,153 +159,151 @@ export function applyPaymentSuccess({ orderId, amount, paymentType, transactionT
   return { handled: false };
 }
 
+function findPaymentTarget(referenceId) {
+  const db = getDb();
+  const invoice =
+    findInvoiceByCode(referenceId) ||
+    db.invoices.find(
+      (inv) =>
+        inv.code === referenceId ||
+        referenceId.startsWith(inv.code) ||
+        inv.paymentReference === referenceId,
+    );
+  if (invoice) return { type: "invoice", target: invoice };
+
+  const topup = db.topups.find(
+    (item) =>
+      item.id === referenceId ||
+      item.paymentReference === referenceId ||
+      referenceId.startsWith(item.id),
+  );
+  if (topup) return { type: "topup", target: topup };
+  return null;
+}
+
 /**
- * Webhook handler dari Midtrans (HTTP Notification)
- * Endpoint: POST /api/webhooks/midtrans
+ * Callback / HTTP Notification dari iPaymu
+ * Endpoint: POST /api/webhooks/ipaymu
  */
 router.post(
-  "/midtrans",
+  "/ipaymu",
   asyncHandler(async (req, res) => {
-    const body = req.body || {};
-    const {
-      order_id: orderId,
-      status_code: statusCode,
-      gross_amount: grossAmount,
-      signature_key: signatureKey,
-      transaction_status: transactionStatus,
-      fraud_status: fraudStatus,
-      payment_type: paymentType,
-      transaction_time: transactionTime,
-    } = body;
+    const payload = req.body || {};
+    const referenceId = payload.reference_id || payload.referenceId;
 
-    // Notifikasi uji dari dashboard Midtrans memakai order_id berawalan
-    // "payment_notif_test_" dan signature dummy. Cukup di-acknowledge agar
-    // tombol "Test notification URL" berhasil, tanpa mengubah data transaksi.
-    if (typeof orderId === "string" && orderId.startsWith("payment_notif_test_")) {
-      console.log(`[midtrans-webhook] Notifikasi test diterima: ${orderId}`);
-      res.json({ ok: true, test: true, message: "Test notification received." });
-      return;
+    if (!referenceId) {
+      throw new HttpError(400, "Payload callback iPaymu tidak lengkap.");
     }
 
-    if (!orderId || !statusCode || !grossAmount) {
-      throw new HttpError(400, "Payload notifikasi Midtrans tidak lengkap.");
-    }
-
-    // Verifikasi signature. Bila gagal (mis. key di .env berbeda dengan key yang
-    // menandatangani notifikasi), verifikasi ulang secara server-to-server ke
-    // Core API Midtrans. Tetap aman karena status dan nominal dicek langsung.
-    let signatureValid = midtrans.verifySignature({
-      orderId,
-      statusCode,
-      grossAmount,
-      signatureKey,
-    });
-    let verifiedVia = "signature";
-    let effectiveStatus = transactionStatus;
-    let effectiveFraud = fraudStatus;
-    let effectivePaymentType = paymentType;
-    let effectiveTime = transactionTime;
-
-    if (!signatureValid) {
-      try {
-        const remote = await midtrans.getTransactionStatus(orderId);
-        const remoteAmount = Number(remote.grossAmount);
-        const amountMatches =
-          Number.isFinite(remoteAmount) &&
-          Math.abs(remoteAmount - Number(grossAmount)) < 0.01;
-
-        if (amountMatches) {
-          signatureValid = true;
-          verifiedVia = "core-api";
-          effectiveStatus = remote.transactionStatus || effectiveStatus;
-          effectiveFraud = remote.fraudStatus || effectiveFraud;
-          effectivePaymentType = remote.paymentType || effectivePaymentType;
-          effectiveTime =
-            remote.settlementTime || remote.transactionTime || effectiveTime;
-        }
-      } catch (error) {
-        console.warn(
-          `[midtrans-webhook] Verifikasi Core API gagal untuk ${orderId}: ${error.message}`,
-        );
-      }
-    }
-
-    if (!signatureValid) {
+    const signature = req.headers["x-signature"] || payload.signature;
+    if (!ipaymu.verifyCallbackSignature({ payload, signature })) {
       console.warn(
-        `[midtrans-webhook] Verifikasi gagal (signature & Core API) untuk order_id: ${orderId}`,
+        `[ipaymu-callback] Signature TIDAK VALID untuk reference_id: ${referenceId}`,
       );
-      throw new HttpError(401, "Signature Midtrans tidak valid.");
+      throw new HttpError(401, "Signature iPaymu tidak valid.");
     }
 
-    // Catat log webhook untuk audit
+    // iPaymu mengirim `sub_total` sebagai nominal tagihan bersih, sedangkan
+    // `total`/`amount` sudah termasuk biaya layanan yang dibebankan ke pembeli.
+    // Validasi memakai sub_total agar tidak salah tolak saat fee dibebankan ke buyer.
+    const amount = Number(
+      payload.sub_total ?? payload.total ?? payload.amount ?? 0,
+    );
+    const paymentTarget = findPaymentTarget(referenceId);
+
+    // Pastikan nominal callback cocok dengan tagihan yang tersimpan.
+    if (
+      paymentTarget &&
+      Number.isFinite(amount) &&
+      Math.abs(Number(paymentTarget.target.amount) - amount) > 0.01
+    ) {
+      console.warn(
+        `[ipaymu-callback] Nominal tidak cocok untuk ${referenceId}: callback ${amount}, tagihan ${paymentTarget.target.amount}`,
+      );
+      throw new HttpError(400, "Nominal pembayaran tidak sesuai tagihan.");
+    }
+
+    const paymentType = ipaymu.formatPaymentType(payload.via, payload.channel);
+    const normalized = ipaymu.mapStatus(
+      payload.status_code ?? payload.transaction_status_code,
+      payload.status,
+    );
+
     const db = getDb();
     db.paymentLogs = db.paymentLogs || [];
     db.paymentLogs.unshift({
       id: uid("log"),
-      provider: "midtrans",
-      orderId,
-      transactionStatus: effectiveStatus,
-      fraudStatus: effectiveFraud || null,
-      grossAmount,
-      paymentType: effectivePaymentType,
+      provider: "ipaymu",
+      orderId: referenceId,
+      transactionId: payload.trx_id || null,
+      transactionStatus: payload.status || String(payload.status_code ?? ""),
+      grossAmount: Number.isFinite(amount) ? amount : null,
+      paymentType,
       createdAt: nowIso(),
-      signatureValid,
-      verifiedVia,
+      signatureValid: true,
+      verifiedVia: "signature",
     });
-    // Batasi log maksimal 500 riwayat
     if (db.paymentLogs.length > 500) {
       db.paymentLogs.length = 500;
     }
 
-    const normalized = midtrans.mapStatus(effectiveStatus, effectiveFraud);
-
     if (normalized === "PAID") {
       const result = applyPaymentSuccess({
-        orderId,
-        amount: Number(grossAmount),
-        paymentType: effectivePaymentType,
-        transactionTime: effectiveTime,
+        referenceId,
+        amount,
+        paymentType,
+        transactionTime: normalizeTransactionTime(payload.paid_at) || nowIso(),
+        transactionId: payload.trx_id || undefined,
       });
 
       if (!result.handled) {
-        console.warn(`[midtrans-webhook] Order ID tidak cocok dengan invoice/topup mana pun: ${orderId}`);
+        console.warn(
+          `[ipaymu-callback] Reference ID tidak cocok dengan invoice/topup mana pun: ${referenceId}`,
+        );
       }
     } else if (normalized === "EXPIRED" || normalized === "CANCELLED" || normalized === "FAILED") {
-      // Tangani status batal atau kadaluwarsa
       const topup = db.topups.find(
         (item) =>
-          item.id === orderId ||
-          item.midtransOrderId === orderId ||
-          orderId.startsWith(item.id),
+          item.id === referenceId ||
+          item.paymentReference === referenceId ||
+          referenceId.startsWith(item.id),
       );
       if (topup && topup.status === "menunggu") {
         topup.status = normalized === "EXPIRED" ? "kedaluwarsa" : "dibatalkan";
-        saveDb(db);
       }
     }
 
     saveDb(db);
+    // iPaymu menghentikan retry hanya bila menerima HTTP 200.
     res.json({ ok: true, status: normalized });
   }),
 );
 
 /**
- * Simulator Webhook (untuk testing lokal tanpa memerlukan callback eksternal)
- * Endpoint: POST /api/webhooks/midtrans/simulate
+ * Simulator Callback (untuk testing lokal tanpa callback eksternal)
+ * Endpoint: POST /api/webhooks/ipaymu/simulate
  */
 router.post(
-  "/midtrans/simulate",
+  "/ipaymu/simulate",
   asyncHandler(async (req, res) => {
-    const { orderId, transactionStatus = "settlement", paymentType = "qris" } = req.body;
-    if (!orderId) {
-      throw new HttpError(400, "orderId wajib diisi.");
+    const {
+      referenceId,
+      orderId,
+      status = "berhasil",
+      via = "qris",
+      channel = "",
+    } = req.body || {};
+    const reference = referenceId || orderId;
+    if (!reference) {
+      throw new HttpError(400, "referenceId wajib diisi.");
     }
 
-    const normalized = midtrans.mapStatus(transactionStatus);
+    const normalized = ipaymu.mapStatus(undefined, status);
     if (normalized === "PAID") {
       const result = applyPaymentSuccess({
-        orderId,
-        paymentType,
+        referenceId: reference,
+        amount: undefined,
+        paymentType: ipaymu.formatPaymentType(via, channel),
         transactionTime: nowIso(),
       });
       res.json({ ok: true, simulated: true, result });
@@ -315,4 +315,3 @@ router.post(
 );
 
 export default router;
-

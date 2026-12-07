@@ -16,28 +16,36 @@ export const config = {
     process.env.JWT_SECRET ||
     "sagara-dev-secret-change-me-before-deploying-8f3a9c2e",
   clientOrigin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  // Origin publik yang dipakai iPaymu untuk return/cancel/callback URL.
+  // iPaymu menolak URL localhost, jadi isi dengan URL tunnel saat pengembangan.
+  publicUrl: (
+    process.env.PUBLIC_URL ||
+    process.env.CLIENT_ORIGIN ||
+    "http://localhost:5173"
+  ).replace(/\/$/, ""),
   cookieName: "sagara_session",
   sessionDays: 7,
   demoEmail: "demo@sagara.id",
   demoPassword: "sagara123",
   demoPin: "123456",
-  midtrans: {
-    serverKey: (process.env.MIDTRANS_SERVER_KEY || "").trim(),
-    clientKey: (process.env.MIDTRANS_CLIENT_KEY || "").trim(),
-    merchantId: (process.env.MIDTRANS_MERCHANT_ID || "").trim(),
-    isProduction: process.env.MIDTRANS_IS_PRODUCTION === "true",
-    snapScriptUrl:
-      process.env.MIDTRANS_IS_PRODUCTION === "true"
-        ? "https://app.midtrans.com/snap/snap.js"
-        : "https://app.sandbox.midtrans.com/snap/snap.js",
-    snapApiUrl:
-      process.env.MIDTRANS_IS_PRODUCTION === "true"
-        ? "https://app.midtrans.com/snap/v1/transactions"
-        : "https://app.sandbox.midtrans.com/snap/v1/transactions",
-    coreApiUrl:
-      process.env.MIDTRANS_IS_PRODUCTION === "true"
-        ? "https://api.midtrans.com/v2"
-        : "https://api.sandbox.midtrans.com/v2",
+  ipaymu: {
+    va: (process.env.IPAYMU_VA || "").trim(),
+    apiKey: (process.env.IPAYMU_API_KEY || "").trim(),
+    isProduction: process.env.IPAYMU_IS_PRODUCTION === "true",
+    // Siapa yang menanggung biaya layanan iPaymu: "BUYER" (default iPaymu)
+    // atau "MERCHANT" (pembeli membayar tepat sebesar tagihan).
+    feeDirection:
+      (process.env.IPAYMU_FEE_DIRECTION || "BUYER").toUpperCase() === "MERCHANT"
+        ? "MERCHANT"
+        : "BUYER",
+    baseUrl:
+      process.env.IPAYMU_IS_PRODUCTION === "true"
+        ? "https://my.ipaymu.com/api/v2"
+        : "https://sandbox.ipaymu.com/api/v2",
+    checkoutBaseUrl:
+      process.env.IPAYMU_IS_PRODUCTION === "true"
+        ? "https://my.ipaymu.com/payment"
+        : "https://sandbox.ipaymu.com/payment",
   },
 };
 
