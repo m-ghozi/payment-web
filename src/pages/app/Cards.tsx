@@ -190,7 +190,7 @@ export function Cards() {
                 onChange={(event) => setLimitValue(event.target.value.replace(/\D/g, ""))}
               />
             </Field>
-            <Field label="Konfirmasi dengan PIN" hint="PIN demo: 123456" htmlFor="cardPin">
+            <Field label="Konfirmasi dengan PIN" hint="6 digit" htmlFor="cardPin">
               <Input
                 id="cardPin"
                 type="password"

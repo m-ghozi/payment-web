@@ -25,9 +25,6 @@ export const config = {
   ).replace(/\/$/, ""),
   cookieName: "sagara_session",
   sessionDays: 7,
-  demoEmail: "demo@sagara.id",
-  demoPassword: "sagara123",
-  demoPin: "123456",
   ipaymu: {
     va: (process.env.IPAYMU_VA || "").trim(),
     apiKey: (process.env.IPAYMU_API_KEY || "").trim(),

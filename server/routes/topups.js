@@ -221,6 +221,10 @@ router.post(
     });
 
     topup.paymentReference = referenceId;
+    topup.paymentReferences = [
+      ...(topup.paymentReferences || []),
+      referenceId,
+    ].slice(-10);
     topup.paymentSessionId = checkout.sessionId || null;
     topup.paymentUrl = checkout.url || null;
     saveDb(db);

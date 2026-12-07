@@ -7,7 +7,6 @@ import type {
   Bill,
   Card,
   Contact,
-  DemoCredentials,
   GatewaySettingsInfo,
   GatewayTestResult,
   Invoice,
@@ -96,9 +95,7 @@ export const api = {
       password: string;
       company?: string;
     }) => request<AuthSession>("/api/auth/register", json(payload)),
-    demo: () => request<AuthSession>("/api/auth/demo", { method: "POST" }),
     logout: () => request<{ ok: true }>("/api/auth/logout", { method: "POST" }),
-    demoCredentials: () => request<DemoCredentials>("/api/auth/demo-credentials"),
   },
   overview: {
     get: () => request<Overview>("/api/overview"),

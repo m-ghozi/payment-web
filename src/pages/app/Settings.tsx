@@ -31,7 +31,7 @@ const TABS = [
 
 export function Settings() {
   usePageMeta("Pengaturan — Sagara");
-  const { user, setUser, isDemo } = useAuth();
+  const { user, setUser } = useAuth();
   const toast = useToast();
   const queryClient = useQueryClient();
   const [tab, setTab] = useState("profil");
@@ -253,9 +253,7 @@ export function Settings() {
                   <div className="security-info">
                     <LockKeyhole size={17} />
                     <span>
-                      {isDemo
-                        ? "Akun demo memakai PIN 123456 dan kata sandi sagara123."
-                        : "Jangan bagikan PIN atau kata sandi Anda kepada siapa pun."}
+                      Jangan bagikan PIN atau kata sandi Anda kepada siapa pun.
                     </span>
                   </div>
                 </div>

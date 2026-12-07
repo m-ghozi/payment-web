@@ -89,6 +89,9 @@ export const ipaymu = {
     const body = method.toUpperCase() === "GET" ? "{}" : JSON.stringify(payload);
     const res = await fetch(`${config.ipaymu.baseUrl}${pathname}`, {
       method: method.toUpperCase(),
+      // Jangan biarkan request menggantung tanpa batas; iPaymu yang lambat
+      // tidak boleh menahan request checkout/webhook.
+      signal: AbortSignal.timeout(15_000),
       headers: {
         "Content-Type": "application/json",
         Accept: "application/json",
@@ -208,7 +211,10 @@ export const ipaymu = {
    * HMAC-SHA256 dari payload terurut dengan Nomor VA sebagai secret.
    */
   verifyCallbackSignature({ payload, signature }) {
-    if (!this.isConfigured()) return true;
+    // Fail closed: tanpa kredensial, kita tidak punya secret untuk memverifikasi
+    // dan tidak boleh menerima callback apa pun. Endpoint simulator punya jalur
+    // terpisah yang hanya aktif di luar production.
+    if (!this.isConfigured()) return false;
     if (!signature) return false;
 
     const candidates = [];
@@ -259,6 +265,16 @@ export const ipaymu = {
       paidOff: detail.PaidOff ?? detail.paid_off ?? null,
       raw: detail,
     };
+  },
+
+  /**
+   * Ambil riwayat transaksi (POST /history). Dipakai job rekonsiliasi untuk
+   * mencocokkan pembayaran yang callback-nya tidak sampai ke server.
+   */
+  async history(filters = {}) {
+    if (!this.isConfigured()) return [];
+    const data = await this.request("/history", "POST", filters);
+    return Array.isArray(data?.Data?.Results) ? data.Data.Results : [];
   },
 
   async testConnection() {

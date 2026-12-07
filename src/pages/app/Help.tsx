@@ -20,7 +20,7 @@ const TOPICS = [
     items: [
       {
         q: "Bagaimana cara menambah saldo?",
-        a: "Buka halaman Top up saldo, pilih nominal dan metode pembayaran, lalu ikuti instruksi yang muncul. Dalam demo, Anda dapat langsung menekan tombol simulasi pembayaran.",
+        a: "Buka halaman Top up saldo, pilih nominal dan metode pembayaran, lalu ikuti instruksi yang muncul. Pada mode simulator (non-production), Anda dapat langsung menekan tombol simulasi pembayaran.",
         to: "/app/topup",
       },
       {

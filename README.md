@@ -1,6 +1,6 @@
 # Sagara
 
-Platform pembayaran dan arus kas bisnis berbasis **React + Vite** di sisi klien dan **Express** di sisi server. Seluruh antarmuka berbahasa Indonesia dan data demo disimpan dalam file JSON lokal.
+Platform pembayaran dan arus kas bisnis berbasis **React + Vite** di sisi klien dan **Express** di sisi server. Seluruh antarmuka berbahasa Indonesia dan data disimpan dalam file JSON lokal.
 
 ## Menjalankan proyek
 
@@ -24,21 +24,11 @@ npm start
 
 Aplikasi dan API lalu disajikan bersama di `http://localhost:4000`.
 
-Salin `.env.example` menjadi `.env` untuk mengubah port, origin, atau JWT secret. **Wajib set `JWT_SECRET` di produksi.**
-
-## Akun demo
-
-| Item | Nilai |
-| --- | --- |
-| Email | `demo@sagara.id` |
-| Kata sandi | `sagara123` |
-| PIN transaksi | `123456` |
-
-Tombol **Jelajahi akun demo** di halaman masuk akan langsung membuka sesi demo. Data demo dibuat otomatis saat `server/data/store.json` belum ada; hapus file tersebut untuk mengembalikan data ke kondisi awal.
+Salin `.env.example` menjadi `.env` untuk mengubah port, origin, atau JWT secret. **Wajib set `JWT_SECRET` di produksi.** Store dimulai kosong; akun dibuat lewat halaman Daftar.
 
 ## Yang termasuk
 
-- Halaman publik: landings page editorial, masuk, daftar, dan halaman pembayaran invoice publik (`/i/:code`).
+- Halaman publik: landings page editorial, masuk, daftar, dan halaman pembayaran invoice publik (`/i/:token`).
 - Dashboard terlindungi: ringkasan, transaksi + filter + ekspor CSV, transfer dengan PIN, top up + virtual account, tagihan, invoice + pratinjau, analitik, kartu, pengaturan, notifikasi, dan bantuan.
 - Fitur UI: pencarian cepat (`Ctrl/⌘ + K`), panel notifikasi, toast, modal konfirmasi, pagination, grafik Recharts, dan layout responsif dengan sidebar drawer di ponsel.
 - API: autentikasi berbasis cookie httpOnly, RBAC sederhana, validasi Zod, rate limiting, dan persistensi JSON.
@@ -48,7 +38,6 @@ Tombol **Jelajahi akun demo** di halaman masuk akan langsung membuka sesi demo. 
 | Method | Path | Fungsi |
 | --- | --- | --- |
 | `GET` | `/api/health` | Health check |
-| `POST` | `/api/auth/demo` | Masuk sebagai akun demo |
 | `POST` | `/api/auth/login` | Masuk dengan email & kata sandi |
 | `POST` | `/api/auth/register` | Buat akun baru |
 | `GET` | `/api/auth/me` | Sesi saat ini |
@@ -128,7 +117,7 @@ URL callback yang didaftarkan di iPaymu Dashboard (Integration → Setting → C
 - Jalankan dengan `NODE_ENV=production` dan `npm start` (setelah `npm run build`), bukan `npm run dev`.
 - `JWT_SECRET` **wajib** diganti dengan nilai acak; server menolak start jika masih memakai default.
 - Isi `PUBLIC_URL` dengan URL publik HTTPS dan `IPAYMU_IS_PRODUCTION=true` beserta kredensial production.
-- Login demo (`/api/auth/demo`, `/api/auth/demo-credentials`) dan simulator callback (`/api/webhooks/ipaymu/simulate`) **otomatis nonaktif** di production.
+- Simulator callback (`/api/webhooks/ipaymu/simulate`) **otomatis nonaktif** di production.
 - Store data berada di `server/data/store.json` (atau `DATA_DIR`). Backup harian otomatis disimpan di `<DATA_DIR>/backups/store-YYYY-MM-DD.json` (disimpan 14 hari terakhir). Jangan jalankan lebih dari satu instance yang menulis file yang sama.
 - Biaya gateway dan dana bersih (`paid_off`) dicatat terpisah: saldo dikredit sebesar dana bersih, selisih biaya menjadi transaksi `biaya`. Refund dari iPaymu membalik saldo secara idempoten.
 - Jalankan `npm test` untuk unit test perhitungan settlement dan penomoran invoice.
@@ -159,6 +148,19 @@ Checklist sebelum submit:
 - FAQ, Syarat & Ketentuan, dan Kebijakan Refund memakai identitas serta kanal kontak yang sama.
 - Kebijakan Refund mencantumkan jendela pembatalan 1×24 jam dan peran merchant untuk pesanan invoice.
 
+### Pengerasan Production (P0)
+
+- **Webhook fail-closed:** tanpa `IPAYMU_VA`/`IPAYMU_API_KEY`, callback ditolak. Endpoint simulator tetap hanya aktif di luar production.
+- **Link invoice publik memakai `publicToken` acak.** Kode invoice (`INV-...`) tidak lagi cukup untuk membuka halaman publik; link lama akan 404 setelah migrasi token saat startup.
+- **Endpoint publik disanitasi:** tidak lagi mengembalikan `userId`, email pembeli, reference pembayaran, session ID, atau transaction ID.
+- **Pembayaran ganda** (pembayaran kedua untuk invoice/top up yang sudah lunas), pembayaran setelah refund, dan pembayaran untuk invoice yang dibatalkan dicatat di `overpayments` + notifikasi; tidak dikreditkan otomatis dan perlu refund manual.
+- **Refund parsial** memakai nominal dari callback dan dibatasi sisa dana bersih; callback refund berulang dengan `trx_id` yang sama idempoten.
+- **Rekonsiliasi otomatis:** setiap 5 menit server mencocokkan invoice/top up `menunggu` dengan riwayat transaksi iPaymu (`/history`), sehingga pembayaran tetap tercatat bila callback hilang. Atur `RECONCILE_INTERVAL_MS=0` untuk menonaktifkan.
+- **Timeout 15 detik** untuk setiap request ke API iPaymu.
+- **Permission store** `0600` dan folder data/backup `0700`.
+- **Guard store production:** server menolak start jika store masih berisi akun demo lama (`usr_demo`). Cadangkan, hapus `server/data/store.json`, lalu start ulang.
+- Tetap gunakan **iPaymu Sandbox** untuk verifikasi: `IPAYMU_IS_PRODUCTION=false`.
+
 ## Struktur
 
 ```
@@ -171,7 +173,7 @@ src/
 server/
   routes/            Router Express per domain
   index.js           Entry server + static SPA fallback
-  seed.js            Data demo
+  seed.js            Struktur store kosong
   store.js           Persistensi JSON
 ```
 
@@ -182,7 +184,7 @@ npm run check   # tsc --noEmit
 npm run build   # bundle produksi
 ```
 
-Alur utama sudah diuji di browser nyata (login demo, pencarian, notifikasi, transfer, top up, pembayaran tagihan, pembuatan dan pembayaran invoice publik, kartu, dan pengaturan) tanpa error runtime.
+Alur utama sudah diuji di browser nyata (login, pencarian, notifikasi, transfer, top up, pembayaran tagihan, pembuatan dan pembayaran invoice publik, kartu, dan pengaturan) tanpa error runtime.
 
 ## Catatan sumber
 

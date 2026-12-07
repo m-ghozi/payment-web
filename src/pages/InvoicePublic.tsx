@@ -176,7 +176,7 @@ export function InvoicePublic() {
     description: result.description,
     merchantName: data?.merchant.name,
     merchantOwner: data?.merchant.ownerName,
-    verifyUrl: `${window.location.origin}/i/${result.code}`,
+    verifyUrl: `${window.location.origin}/i/${code}`,
   });
 
   async function handleDownloadReceipt() {
