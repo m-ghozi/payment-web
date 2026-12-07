@@ -129,7 +129,9 @@ URL callback yang didaftarkan di iPaymu Dashboard (Integration → Setting → C
 - `JWT_SECRET` **wajib** diganti dengan nilai acak; server menolak start jika masih memakai default.
 - Isi `PUBLIC_URL` dengan URL publik HTTPS dan `IPAYMU_IS_PRODUCTION=true` beserta kredensial production.
 - Login demo (`/api/auth/demo`, `/api/auth/demo-credentials`) dan simulator callback (`/api/webhooks/ipaymu/simulate`) **otomatis nonaktif** di production.
-- Store data berada di `server/data/store.json` (atau `DATA_DIR`). Lakukan backup rutin dan jangan jalankan lebih dari satu instance yang menulis file yang sama.
+- Store data berada di `server/data/store.json` (atau `DATA_DIR`). Backup harian otomatis disimpan di `<DATA_DIR>/backups/store-YYYY-MM-DD.json` (disimpan 14 hari terakhir). Jangan jalankan lebih dari satu instance yang menulis file yang sama.
+- Biaya gateway dan dana bersih (`paid_off`) dicatat terpisah: saldo dikredit sebesar dana bersih, selisih biaya menjadi transaksi `biaya`. Refund dari iPaymu membalik saldo secara idempoten.
+- Jalankan `npm test` untuk unit test perhitungan settlement dan penomoran invoice.
 
 ## Struktur
 

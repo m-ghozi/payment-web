@@ -302,6 +302,15 @@ export function InvoicePublic() {
               <LockKeyhole size={14} /> Pembayaran diproses melalui Sagara
             </div>
           </section>
+        ) : invoice.status === "refund" ? (
+          <section className="invoice-public__card invoice-public__error">
+            <span className="invoice-public__error-icon"><ReceiptText size={30} /></span>
+            <h1>Dana telah dikembalikan</h1>
+            <p>
+              Pembayaran invoice ini sudah direfund. Hubungi merchant bila Anda
+              membutuhkan informasi lebih lanjut.
+            </p>
+          </section>
         ) : (
           <div className="invoice-public__layout">
             <section className="invoice-public__card">

@@ -173,7 +173,7 @@ export function Invoices() {
                     <div className="invoice-row__due">
                       <span>Jatuh tempo</span>
                       <strong>{formatDate(invoice.dueDate)}</strong>
-                      {invoice.status !== "lunas" && invoice.status !== "dibatalkan" && (
+                      {invoice.status !== "lunas" && invoice.status !== "dibatalkan" && invoice.status !== "refund" && (
                         <small className={days < 0 ? "negative" : ""}>
                           {days < 0 ? `Terlambat ${Math.abs(days)} hari` : `${days} hari lagi`}
                         </small>
@@ -238,7 +238,7 @@ export function Invoices() {
                 <ExternalLink size={18} />
                 <span><strong>Lihat halaman klien</strong><small>Pratinjau tampilan pembayaran</small></span>
               </a>
-              {selected.status !== "lunas" && selected.status !== "dibatalkan" && (
+              {selected.status !== "lunas" && selected.status !== "dibatalkan" && selected.status !== "refund" && (
                 <button
                   type="button"
                   onClick={() => remind.mutate(selected.id)}
@@ -248,7 +248,7 @@ export function Invoices() {
                   <span><strong>Kirim pengingat</strong><small>{selected.lastReminderAt ? "Pengingat sudah pernah dikirim" : "Ingatkan klien tentang jatuh tempo"}</small></span>
                 </button>
               )}
-              {selected.status !== "lunas" && selected.status !== "dibatalkan" && (
+              {selected.status !== "lunas" && selected.status !== "dibatalkan" && selected.status !== "refund" && (
                 <button
                   type="button"
                   className="is-danger"

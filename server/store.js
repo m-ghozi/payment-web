@@ -9,8 +9,37 @@ const dataDir = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
   : path.join(__dirname, "data");
 const storePath = path.join(dataDir, "store.json");
+const backupDir = path.join(dataDir, "backups");
+const BACKUP_KEEP = 14;
 
 let cache = null;
+let lastBackupDay = null;
+
+/**
+ * Simpan snapshot harian store.json (maksimal BACKUP_KEEP hari) sehingga data
+ * keuangan bisa dipulihkan bila file utama rusak atau terhapus.
+ */
+function backupStore() {
+  try {
+    const day = new Date().toISOString().slice(0, 10);
+    if (lastBackupDay === day) return;
+    fs.mkdirSync(backupDir, { recursive: true });
+    const target = path.join(backupDir, `store-${day}.json`);
+    if (!fs.existsSync(target)) {
+      fs.copyFileSync(storePath, target);
+    }
+    const files = fs
+      .readdirSync(backupDir)
+      .filter((name) => /^store-\d{4}-\d{2}-\d{2}\.json$/.test(name))
+      .sort();
+    for (const name of files.slice(0, Math.max(0, files.length - BACKUP_KEEP))) {
+      fs.rmSync(path.join(backupDir, name), { force: true });
+    }
+    lastBackupDay = day;
+  } catch (error) {
+    console.error("[sagara] Gagal membuat backup store:", error.message);
+  }
+}
 
 function initialData() {
   return config.isProduction ? createEmptyData() : createSeedData();
@@ -22,8 +51,8 @@ function ensureStore() {
     fs.writeFileSync(storePath, JSON.stringify(initialData(), null, 2), "utf8");
     console.log(
       config.isProduction
-        ? "[sagara] Store production kosong dibuat di server/data/store.json"
-        : "[sagara] Data demo dibuat di server/data/store.json",
+        ? `[sagara] Store production kosong dibuat di ${storePath}`
+        : `[sagara] Data demo dibuat di ${storePath}`,
     );
   }
 }
@@ -51,6 +80,7 @@ export function saveDb(db = cache) {
   const tmp = `${storePath}.tmp`;
   fs.writeFileSync(tmp, JSON.stringify(db, null, 2), "utf8");
   fs.renameSync(tmp, storePath);
+  backupStore();
 }
 
 export function resetDb() {

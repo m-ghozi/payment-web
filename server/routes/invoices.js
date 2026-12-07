@@ -39,11 +39,30 @@ const invoiceSchema = z.object({
     .regex(/^\d{4}-\d{2}-\d{2}$/, "Tanggal jatuh tempo tidak valid."),
 });
 
+/**
+ * Tandai invoice yang sudah lewat jatuh tempo agar status tidak selamanya
+ * "menunggu". Invoice tetap bisa dibayar sampai dibatalkan.
+ */
+function markOverdueInvoices(db, userId) {
+  const today = new Date().toISOString().slice(0, 10);
+  let changed = false;
+  for (const invoice of db.invoices) {
+    if (invoice.userId !== userId || invoice.status !== "menunggu") continue;
+    if (invoice.dueDate && invoice.dueDate < today) {
+      invoice.status = "jatuh tempo";
+      changed = true;
+    }
+  }
+  if (changed) saveDb(db);
+}
+
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    const invoices = getDb()
-      .invoices.filter((invoice) => invoice.userId === req.userId)
+    const db = getDb();
+    markOverdueInvoices(db, req.userId);
+    const invoices = db.invoices
+      .filter((invoice) => invoice.userId === req.userId)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     const outstanding = invoices
       .filter((invoice) => ["menunggu", "jatuh tempo"].includes(invoice.status))

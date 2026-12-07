@@ -256,6 +256,7 @@ export const ipaymu = {
       paymentType: detail.TypeDesc,
       normalizedStatus: this.mapStatus(detail.Status, detail.StatusDesc),
       paidAt: detail.SuccessDate || null,
+      paidOff: detail.PaidOff ?? detail.paid_off ?? null,
       raw: detail,
     };
   },

@@ -49,11 +49,40 @@ function recalcPending(db, userId) {
     .reduce((total, item) => total + item.amount, 0);
 }
 
+/**
+ * Tandai top up yang melewati batas waktu sebagai kedaluwarsa agar saldo
+ * pending tidak terus bertambah untuk pembayaran yang tidak akan datang.
+ */
+function expirePendingTopups(db, userId) {
+  const now = Date.now();
+  let changed = false;
+  for (const topup of db.topups) {
+    if (topup.userId !== userId || topup.status !== "menunggu") continue;
+    if (!topup.expiresAt) continue;
+    if (new Date(topup.expiresAt).getTime() >= now) continue;
+    topup.status = "kedaluwarsa";
+    topup.expiredAt = nowIso();
+    const tx = db.transactions.find((item) => item.meta?.topupId === topup.id);
+    if (tx && tx.status === "menunggu") {
+      tx.status = "gagal";
+      tx.note = "Pembayaran kedaluwarsa";
+    }
+    changed = true;
+  }
+  if (changed) {
+    recalcPending(db, userId);
+    saveDb(db);
+  }
+  return changed;
+}
+
 router.get(
   "/",
   asyncHandler(async (req, res) => {
-    const topups = getDb()
-      .topups.filter((item) => item.userId === req.userId)
+    const db = getDb();
+    expirePendingTopups(db, req.userId);
+    const topups = db.topups
+      .filter((item) => item.userId === req.userId)
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
     res.json(topups);
   }),
@@ -116,6 +145,9 @@ router.post(
 router.post(
   "/:id/simulate",
   asyncHandler(async (req, res) => {
+    if (config.isProduction) {
+      throw new HttpError(404, "Endpoint tidak ditemukan.", "NOT_FOUND");
+    }
     const db = getDb();
     const topup = db.topups.find(
       (item) => item.id === req.params.id && item.userId === req.userId,
@@ -161,6 +193,7 @@ router.post(
   "/:id/checkout",
   asyncHandler(async (req, res) => {
     const db = getDb();
+    expirePendingTopups(db, req.userId);
     const topup = db.topups.find(
       (item) => item.id === req.params.id && item.userId === req.userId,
     );
@@ -204,6 +237,7 @@ router.get(
   "/:id/payment-status",
   asyncHandler(async (req, res) => {
     const db = getDb();
+    expirePendingTopups(db, req.userId);
     const topup = db.topups.find(
       (item) => item.id === req.params.id && item.userId === req.userId,
     );
@@ -224,6 +258,7 @@ router.get(
             paymentType: statusRes.paymentType || "iPaymu",
             transactionTime: statusRes.paidAt || nowIso(),
             transactionId: topup.paymentTrxId,
+            paidOff: statusRes.paidOff,
           });
         }
         res.json({ status: topup.status, topup, gatewayStatus: statusRes });
