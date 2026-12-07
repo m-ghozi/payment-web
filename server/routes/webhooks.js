@@ -189,16 +189,49 @@ router.post(
       throw new HttpError(400, "Payload notifikasi Midtrans tidak lengkap.");
     }
 
-    // Verifikasi signature
-    const isSignatureValid = midtrans.verifySignature({
+    // Verifikasi signature. Bila gagal (mis. key di .env berbeda dengan key yang
+    // menandatangani notifikasi), verifikasi ulang secara server-to-server ke
+    // Core API Midtrans. Tetap aman karena status dan nominal dicek langsung.
+    let signatureValid = midtrans.verifySignature({
       orderId,
       statusCode,
       grossAmount,
       signatureKey,
     });
+    let verifiedVia = "signature";
+    let effectiveStatus = transactionStatus;
+    let effectiveFraud = fraudStatus;
+    let effectivePaymentType = paymentType;
+    let effectiveTime = transactionTime;
 
-    if (!isSignatureValid) {
-      console.warn(`[midtrans-webhook] Signature TIDAK VALID untuk order_id: ${orderId}`);
+    if (!signatureValid) {
+      try {
+        const remote = await midtrans.getTransactionStatus(orderId);
+        const remoteAmount = Number(remote.grossAmount);
+        const amountMatches =
+          Number.isFinite(remoteAmount) &&
+          Math.abs(remoteAmount - Number(grossAmount)) < 0.01;
+
+        if (amountMatches) {
+          signatureValid = true;
+          verifiedVia = "core-api";
+          effectiveStatus = remote.transactionStatus || effectiveStatus;
+          effectiveFraud = remote.fraudStatus || effectiveFraud;
+          effectivePaymentType = remote.paymentType || effectivePaymentType;
+          effectiveTime =
+            remote.settlementTime || remote.transactionTime || effectiveTime;
+        }
+      } catch (error) {
+        console.warn(
+          `[midtrans-webhook] Verifikasi Core API gagal untuk ${orderId}: ${error.message}`,
+        );
+      }
+    }
+
+    if (!signatureValid) {
+      console.warn(
+        `[midtrans-webhook] Verifikasi gagal (signature & Core API) untuk order_id: ${orderId}`,
+      );
       throw new HttpError(401, "Signature Midtrans tidak valid.");
     }
 
@@ -209,26 +242,27 @@ router.post(
       id: uid("log"),
       provider: "midtrans",
       orderId,
-      transactionStatus,
-      fraudStatus: fraudStatus || null,
+      transactionStatus: effectiveStatus,
+      fraudStatus: effectiveFraud || null,
       grossAmount,
-      paymentType,
+      paymentType: effectivePaymentType,
       createdAt: nowIso(),
-      signatureValid: isSignatureValid,
+      signatureValid,
+      verifiedVia,
     });
     // Batasi log maksimal 500 riwayat
     if (db.paymentLogs.length > 500) {
       db.paymentLogs.length = 500;
     }
 
-    const normalized = midtrans.mapStatus(transactionStatus, fraudStatus);
+    const normalized = midtrans.mapStatus(effectiveStatus, effectiveFraud);
 
     if (normalized === "PAID") {
       const result = applyPaymentSuccess({
         orderId,
         amount: Number(grossAmount),
-        paymentType,
-        transactionTime,
+        paymentType: effectivePaymentType,
+        transactionTime: effectiveTime,
       });
 
       if (!result.handled) {
@@ -237,7 +271,10 @@ router.post(
     } else if (normalized === "EXPIRED" || normalized === "CANCELLED" || normalized === "FAILED") {
       // Tangani status batal atau kadaluwarsa
       const topup = db.topups.find(
-        (item) => item.id === orderId || item.midtransOrderId === orderId,
+        (item) =>
+          item.id === orderId ||
+          item.midtransOrderId === orderId ||
+          orderId.startsWith(item.id),
       );
       if (topup && topup.status === "menunggu") {
         topup.status = normalized === "EXPIRED" ? "kedaluwarsa" : "dibatalkan";
