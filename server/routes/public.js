@@ -54,6 +54,16 @@ router.get(
   }),
 );
 
+router.get(
+  "/app-config",
+  asyncHandler(async (_req, res) => {
+    res.json({
+      demoEnabled: !config.isProduction,
+      simulatorEnabled: !config.isProduction,
+    });
+  }),
+);
+
 const checkoutSchema = z.object({
   method: z.enum(PAYMENT_METHODS).default("qris"),
   payerName: z.string().trim().max(100).optional(),

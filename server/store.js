@@ -1,20 +1,30 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { createSeedData } from "./seed.js";
+import { config } from "./config.js";
+import { createEmptyData, createSeedData } from "./seed.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const dataDir = path.join(__dirname, "data");
+const dataDir = process.env.DATA_DIR
+  ? path.resolve(process.env.DATA_DIR)
+  : path.join(__dirname, "data");
 const storePath = path.join(dataDir, "store.json");
 
 let cache = null;
 
+function initialData() {
+  return config.isProduction ? createEmptyData() : createSeedData();
+}
+
 function ensureStore() {
   fs.mkdirSync(dataDir, { recursive: true });
   if (!fs.existsSync(storePath)) {
-    const seed = createSeedData();
-    fs.writeFileSync(storePath, JSON.stringify(seed, null, 2), "utf8");
-    console.log("[sagara] Data demo dibuat di server/data/store.json");
+    fs.writeFileSync(storePath, JSON.stringify(initialData(), null, 2), "utf8");
+    console.log(
+      config.isProduction
+        ? "[sagara] Store production kosong dibuat di server/data/store.json"
+        : "[sagara] Data demo dibuat di server/data/store.json",
+    );
   }
 }
 
@@ -24,9 +34,12 @@ export function getDb() {
   try {
     cache = JSON.parse(fs.readFileSync(storePath, "utf8"));
   } catch (error) {
-    console.error("[sagara] Gagal membaca store, membuat ulang data demo.", error);
-    cache = createSeedData();
-    fs.writeFileSync(storePath, JSON.stringify(cache, null, 2), "utf8");
+    // Jangan pernah menimpa store yang rusak dengan data demo: berhenti dan
+    // minta operator memulihkan dari backup.
+    console.error("[sagara] Gagal membaca store:", error);
+    throw new Error(
+      `Store tidak dapat dibaca (${storePath}). Pulihkan dari backup sebelum menjalankan server.`,
+    );
   }
   return cache;
 }

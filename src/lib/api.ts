@@ -1,6 +1,7 @@
 import type {
   Account,
   Analytics,
+  AppConfig,
   AppNotification,
   AuthSession,
   Bill,
@@ -217,6 +218,7 @@ export const api = {
       request<{ ok: boolean }>("/api/notifications/read-all", { method: "POST" }),
   },
   public: {
+    appConfig: () => request<AppConfig>("/api/public/app-config"),
     paymentConfig: () => request<PaymentGatewayConfig>("/api/public/payment-config"),
     invoice: (code: string) => request<PublicInvoice>(`/api/public/invoices/${code}`),
     invoiceCheckout: (

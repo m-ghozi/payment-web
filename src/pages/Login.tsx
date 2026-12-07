@@ -23,13 +23,28 @@ export function Login() {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [demoBusy, setDemoBusy] = useState(false);
+  const [demoEnabled, setDemoEnabled] = useState(false);
   const [credentials, setCredentials] = useState<DemoCredentials | null>(null);
 
   useEffect(() => {
-    api.auth
-      .demoCredentials()
-      .then(setCredentials)
+    let active = true;
+    api.public
+      .appConfig()
+      .then((config) => {
+        if (!active) return;
+        setDemoEnabled(config.demoEnabled);
+        if (!config.demoEnabled) return;
+        api.auth
+          .demoCredentials()
+          .then((value) => {
+            if (active) setCredentials(value);
+          })
+          .catch(() => undefined);
+      })
       .catch(() => undefined);
+    return () => {
+      active = false;
+    };
   }, []);
 
   async function handleSubmit(event: FormEvent) {
@@ -136,31 +151,35 @@ export function Login() {
         </button>
       </form>
 
-      <div className="auth__divider">
-        <span>atau</span>
-      </div>
+      {demoEnabled && (
+        <>
+          <div className="auth__divider">
+            <span>atau</span>
+          </div>
 
-      <button
-        className="auth__demo"
-        type="button"
-        onClick={handleDemo}
-        disabled={demoBusy}
-      >
-        <span className="auth__demo-icon">
-          <Sparkles size={19} />
-        </span>
-        <span className="auth__demo-copy">
-          <strong>{demoBusy ? "Menyiapkan demo…" : "Jelajahi akun demo"}</strong>
-          <small>Lihat dashboard lengkap tanpa mendaftar</small>
-        </span>
-        <ArrowRight size={18} />
-      </button>
+          <button
+            className="auth__demo"
+            type="button"
+            onClick={handleDemo}
+            disabled={demoBusy}
+          >
+            <span className="auth__demo-icon">
+              <Sparkles size={19} />
+            </span>
+            <span className="auth__demo-copy">
+              <strong>{demoBusy ? "Menyiapkan demo…" : "Jelajahi akun demo"}</strong>
+              <small>Lihat dashboard lengkap tanpa mendaftar</small>
+            </span>
+            <ArrowRight size={18} />
+          </button>
 
-      {credentials && (
-        <button type="button" className="auth__credentials" onClick={fillDemo}>
-          Isi otomatis kredensial demo: <strong>{credentials.email}</strong> /{" "}
-          <strong>{credentials.password}</strong>
-        </button>
+          {credentials && (
+            <button type="button" className="auth__credentials" onClick={fillDemo}>
+              Isi otomatis kredensial demo: <strong>{credentials.email}</strong> /{" "}
+              <strong>{credentials.password}</strong>
+            </button>
+          )}
+        </>
       )}
 
       <p className="auth__switch">

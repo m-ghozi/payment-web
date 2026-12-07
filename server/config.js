@@ -54,7 +54,7 @@ if (
   config.jwtSecret ===
     "sagara-dev-secret-change-me-before-deploying-8f3a9c2e"
 ) {
-  console.warn(
-    "[sagara] PERINGATAN: JWT_SECRET default dipakai di production. Set JWT_SECRET di environment.",
+  throw new Error(
+    "[sagara] JWT_SECRET wajib diisi dengan nilai acak sebelum menjalankan production.",
   );
 }
