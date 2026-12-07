@@ -259,6 +259,25 @@
   color: var(--muted-2);
 }
 
+.invoice-success__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+  margin-top: 20px;
+}
+
+.invoice-success__actions .btn {
+  flex: 1 1 200px;
+}
+
+.invoice-success__hint {
+  margin-top: 2px;
+  font-size: 11px;
+  color: var(--muted-2);
+}
+
 .invoice-public__error {
   max-width: 520px;
   margin-inline: auto;

@@ -1,16 +1,14 @@
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useParams } from "react-router-dom";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ArrowRight,
-  Banknote,
   CheckCircle2,
-  CreditCard,
+  Download,
   LockKeyhole,
-  QrCode,
   ReceiptText,
+  Share2,
   ShieldCheck,
-  Smartphone,
   type LucideIcon,
 } from "lucide-react";
 import { Logo } from "../components/Logo";
@@ -18,7 +16,12 @@ import { Field, Input, Skeleton, Spinner, StatusBadge } from "../components/ui";
 import { api, ApiError } from "../lib/api";
 import { openSnapPopup } from "../lib/midtrans";
 import { useToast } from "../contexts/ToastContext";
-import { formatDate, formatIDR } from "../lib/format";
+import { copyText, formatDate, formatIDR } from "../lib/format";
+import {
+  buildReceiptPdf,
+  downloadReceiptPdf,
+  receiptFileName,
+} from "../lib/receipt";
 import { usePageMeta } from "../lib/hooks";
 import type { InvoiceStatus } from "../lib/types";
 
@@ -52,11 +55,12 @@ export function InvoicePublic() {
   const { code = "" } = useParams();
   usePageMeta(`Invoice ${code} — Sagara`);
   const toast = useToast();
-  const queryClient = useQueryClient();
   const [payerName, setPayerName] = useState("");
   const [payerEmail, setPayerEmail] = useState("");
   const [method, setMethod] = useState<(typeof METHODS)[number]["value"]>("midtrans");
   const [paid, setPaid] = useState<PaidResult | null>(null);
+  const [awaitingPayment, setAwaitingPayment] = useState(false);
+  const [receiptBusy, setReceiptBusy] = useState<"download" | "share" | null>(null);
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["public-invoice", code],
@@ -64,6 +68,35 @@ export function InvoicePublic() {
   });
 
   const invoice = data?.invoice;
+
+  /**
+   * Rekonsiliasi status langsung ke Midtrans, lalu ambil ulang data invoice.
+   * Dipakai sebagai jaring pengaman bila webhook belum/tidak sampai ke server
+   * (mis. saat development lokal).
+   */
+  const syncMidtransStatus = async () => {
+    try {
+      await api.public.invoiceMidtransStatus(code);
+    } catch {
+      // Abaikan: tetap coba refetch data lokal di bawah.
+    }
+    await refetch();
+  };
+
+  // Saat pembayaran sedang diproses, cek status berkala sampai lunas.
+  useEffect(() => {
+    if (!awaitingPayment || invoice?.status === "lunas") return;
+    const timer = window.setInterval(() => {
+      void syncMidtransStatus();
+    }, 8000);
+    return () => window.clearInterval(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [awaitingPayment, invoice?.status, code]);
+
+  // Hentikan polling begitu invoice sudah lunas.
+  useEffect(() => {
+    if (invoice?.status === "lunas") setAwaitingPayment(false);
+  }, [invoice?.status]);
 
   const paySnap = useMutation({
     mutationFn: () =>
@@ -82,21 +115,20 @@ export function InvoicePublic() {
         {
           onSuccess: async () => {
             toast.success("Pembayaran berhasil!", "Memperbarui status invoice...");
-            await queryClient.invalidateQueries({ queryKey: ["public-invoice", code] });
-            refetch();
+            setAwaitingPayment(true);
+            await syncMidtransStatus();
           },
           onPending: async () => {
-            toast.info("Pembayaran menunggu verifikasi", "Cek status pembayaran berkala.");
-            await queryClient.invalidateQueries({ queryKey: ["public-invoice", code] });
-            refetch();
+            toast.info("Pembayaran menunggu verifikasi", "Status akan diperbarui otomatis.");
+            setAwaitingPayment(true);
+            await syncMidtransStatus();
           },
           onError: () => {
+            setAwaitingPayment(false);
             toast.error("Pembayaran dibatalkan atau gagal", "Silakan coba lagi.");
           },
-          onClose: () => {
-            api.public.invoiceMidtransStatus(code).then(() => {
-              refetch();
-            }).catch(() => { });
+          onClose: async () => {
+            await syncMidtransStatus();
           },
         },
         {
@@ -134,6 +166,67 @@ export function InvoicePublic() {
     clientName: invoice.clientName,
     description: invoice.description,
   } : null);
+
+  const buildReceipt = (result: PaidResult) => ({
+    code: result.code,
+    amount: result.amount,
+    paidAt: result.paidAt,
+    paymentMethod: result.paymentMethod,
+    payerName: result.clientName,
+    description: result.description,
+    merchantName: data?.merchant.name,
+    merchantOwner: data?.merchant.ownerName,
+    verifyUrl: `${window.location.origin}/i/${result.code}`,
+  });
+
+  async function handleDownloadReceipt() {
+    if (!success || receiptBusy) return;
+    setReceiptBusy("download");
+    try {
+      await downloadReceiptPdf(buildReceipt(success));
+      toast.success("Bukti bayar diunduh", `${receiptFileName(success.code)} tersimpan.`);
+    } catch (caught) {
+      toast.error("Gagal membuat bukti bayar", (caught as Error).message);
+    } finally {
+      setReceiptBusy(null);
+    }
+  }
+
+  async function handleShareReceipt() {
+    if (!success || receiptBusy) return;
+    const receipt = buildReceipt(success);
+    const title = `Bukti pembayaran ${success.code}`;
+    const text = `Pembayaran ${success.code} sebesar ${formatIDR(success.amount)} telah LUNAS.`;
+    setReceiptBusy("share");
+    try {
+      if (typeof navigator !== "undefined" && typeof navigator.share === "function") {
+        let file: File | null = null;
+        try {
+          const blob = await buildReceiptPdf(receipt);
+          file = new File([blob], receiptFileName(success.code), { type: "application/pdf" });
+        } catch {
+          file = null;
+        }
+        if (file && navigator.canShare?.({ files: [file] })) {
+          await navigator.share({ title, text, files: [file] });
+        } else {
+          await navigator.share({ title, text, url: receipt.verifyUrl });
+        }
+        return;
+      }
+      const copied = await copyText(`${text}\n${receipt.verifyUrl}`);
+      if (copied) {
+        toast.info("Tautan bukti bayar disalin", "Tempel di WhatsApp atau email untuk dibagikan.");
+      } else {
+        toast.error("Gagal menyalin tautan", receipt.verifyUrl);
+      }
+    } catch (caught) {
+      if ((caught as DOMException)?.name === "AbortError") return;
+      toast.error("Gagal membagikan bukti bayar", (caught as Error).message);
+    } finally {
+      setReceiptBusy(null);
+    }
+  }
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault();
@@ -186,6 +279,29 @@ export function InvoicePublic() {
               {success.paidAt && <div><dt>Waktu bayar</dt><dd>{formatDate(success.paidAt)}</dd></div>}
               <div><dt>Keterangan</dt><dd>{success.description}</dd></div>
             </dl>
+            <div className="invoice-success__actions">
+              <button
+                type="button"
+                className="btn btn--lg"
+                onClick={handleDownloadReceipt}
+                disabled={receiptBusy !== null}
+              >
+                {receiptBusy === "download" ? <Spinner /> : <Download size={17} />}
+                Unduh bukti bayar
+              </button>
+              <button
+                type="button"
+                className="btn btn--outline btn--lg"
+                onClick={handleShareReceipt}
+                disabled={receiptBusy !== null}
+              >
+                {receiptBusy === "share" ? <Spinner /> : <Share2 size={17} />}
+                Bagikan
+              </button>
+            </div>
+            <p className="invoice-success__hint">
+              PDF resmi berisi rincian transaksi dan tautan verifikasi keaslian.
+            </p>
             <div className="invoice-success__foot">
               <LockKeyhole size={14} /> Pembayaran diproses melalui Sagara
             </div>
