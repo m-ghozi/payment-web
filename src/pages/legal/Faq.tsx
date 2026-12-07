@@ -21,21 +21,21 @@ const ITEMS = [
     a: (
       <>
         <p>
-          Sagara adalah ruang kerja keuangan berbasis web untuk usaha kecil dan
-          menengah di Indonesia. Melalui satu dashboard, pelaku usaha dapat:
+          Sagara adalah layanan penagihan dan penerimaan pembayaran berbasis web
+          untuk usaha di Indonesia. Melalui satu dashboard, Sagara dapat:
         </p>
         <ul>
           <li>
             menerima pembayaran dari pelanggan melalui QRIS, Virtual Account,
             dan e-wallet yang diproses oleh iPaymu;
           </li>
-          <li>membuat, mengirim, dan memantau invoice beserta tautan pembayaran publik;</li>
-          <li>mencatat pemasukan, pengeluaran, tagihan, dan arus kas;</li>
+          <li>membuat dan mengirim invoice beserta tautan pembayaran publik;</li>
+          <li>memantau status pembayaran dan rekonsiliasi secara otomatis;</li>
           <li>melihat analitik serta mengekspor data transaksi untuk pembukuan.</li>
         </ul>
         <p>
-          Manfaat utamanya: pemilik usaha tidak perlu berpindah-pindah aplikasi
-          untuk menagih, menerima pembayaran, dan memantau arus kas.
+          Manfaat utamanya: proses menagih dan menerima pembayaran menjadi rapi
+          dalam satu tempat, tanpa perlu berpindah-pindah aplikasi.
         </p>
       </>
     ),
@@ -79,22 +79,21 @@ const ITEMS = [
       <>
         <p>Untuk mulai menggunakan Sagara:</p>
         <ol>
-          <li>Buka halaman Daftar dan buat akun dengan email aktif.</li>
-          <li>Isi identitas usaha pada menu Pengaturan.</li>
-          <li>Buat invoice baru atau mulai top up saldo dari dashboard.</li>
           <li>
-            Pilih metode pembayaran (QRIS, Virtual Account, atau e-wallet), lalu
-            selesaikan pembayaran pada halaman iPaymu yang muncul.
+            Hubungi Sagara melalui email atau WhatsApp untuk memilih paket
+            layanan.
           </li>
+          <li>Sagara akan mengirim invoice dengan tautan pembayaran publik.</li>
           <li>
-            Status pembayaran diperbarui otomatis dan bukti transaksi tersedia
-            di halaman Transaksi.
+            Buka tautan invoice, lalu pilih metode pembayaran (QRIS, Virtual
+            Account, atau e-wallet) pada halaman iPaymu.
           </li>
+          <li>Selesaikan pembayaran; status invoice diperbarui otomatis.</li>
+          <li>Unduh bukti pembayaran dari halaman invoice.</li>
         </ol>
         <p>
-          Pelanggan yang menerima invoice tidak perlu memiliki akun Sagara.
-          Cukup buka tautan invoice, isi nama dan email, pilih metode
-          pembayaran, lalu bayar melalui halaman iPaymu.
+          Pelanggan tidak perlu memiliki akun Sagara. Cukup buka tautan invoice
+          dan bayar melalui halaman iPaymu.
         </p>
       </>
     ),
@@ -211,9 +210,8 @@ const ITEMS = [
       <p>
         Sagara bukan bank dan tidak menyimpan dana pelanggan. Pembayaran
         diproses oleh iPaymu sebagai penyedia jasa pembayaran yang berizin,
-        kemudian diteruskan ke rekening usaha sesuai ketentuan penyedia
-        pembayaran. Saldo di dashboard Sagara adalah catatan transaksi usaha,
-        bukan rekening simpanan.
+        kemudian diselesaikan ke rekening usaha yang terdaftar sesuai ketentuan
+        penyedia pembayaran.
       </p>
     ),
   },

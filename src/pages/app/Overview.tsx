@@ -13,19 +13,12 @@ import {
   YAxis,
 } from "recharts";
 import {
-  ArrowDownLeft,
   ArrowRight,
   ArrowUpRight,
-  CalendarDays,
-  CreditCard,
   FileText,
-  Plus,
-  ReceiptText,
-  Send,
   Sparkles,
   TrendingDown,
   TrendingUp,
-  Wallet,
 } from "lucide-react";
 import { PageHeader, Skeleton, StatusBadge } from "../../components/ui";
 import {
@@ -35,7 +28,6 @@ import {
 import { api } from "../../lib/api";
 import {
   categoryLabel,
-  daysUntil,
   firstName,
   formatDate,
   formatIDR,
@@ -72,37 +64,6 @@ function FlowTooltip({ active, payload, label }: TooltipProps) {
   );
 }
 
-const QUICK_ACTIONS = [
-  {
-    label: "Kirim dana",
-    description: "Transfer ke rekening",
-    to: "/app/transfer",
-    icon: Send,
-    tone: "lime",
-  },
-  {
-    label: "Top up saldo",
-    description: "Tambah dana masuk",
-    to: "/app/topup",
-    icon: Plus,
-    tone: "teal",
-  },
-  {
-    label: "Buat invoice",
-    description: "Tagih klien baru",
-    to: "/app/invoice/baru",
-    icon: FileText,
-    tone: "blue",
-  },
-  {
-    label: "Bayar tagihan",
-    description: "Lihat yang jatuh tempo",
-    to: "/app/tagihan",
-    icon: ReceiptText,
-    tone: "amber",
-  },
-];
-
 export function Overview() {
   usePageMeta("Ringkasan — Sagara");
   const { data, isLoading } = useQuery({
@@ -128,11 +89,11 @@ export function Overview() {
         description="Ini gambaran singkat kondisi keuangan bisnis Anda hari ini."
         actions={
           <>
-            <Link className="btn btn--outline" to="/app/topup">
-              <Plus size={16} /> Top up
+            <Link className="btn btn--outline" to="/app/invoice">
+              <FileText size={16} /> Lihat invoice
             </Link>
-            <Link className="btn" to="/app/transfer">
-              <Send size={16} /> Kirim dana
+            <Link className="btn" to="/app/invoice/baru">
+              <FileText size={16} /> Buat invoice
             </Link>
           </>
         }
@@ -171,7 +132,7 @@ function OverviewContent({
 }) {
   const balancePct = Math.min(
     100,
-    Math.round(((data.account.balance + (data.account.pending || 0)) / Math.max(1, data.account.target)) * 100),
+    Math.round((data.account.balance / Math.max(1, data.account.target)) * 100),
   );
 
   return (
@@ -185,36 +146,28 @@ function OverviewContent({
           </svg>
         </div>
         <div className="balance-card__head">
-          <span>Saldo tersedia</span>
-          <span className="badge badge--dark">Tersinkron</span>
+          <span>Total diterima</span>
+          <span className="badge badge--dark">Tersinkron dengan iPaymu</span>
         </div>
         <strong className="balance-card__amount">
           {formatIDR(data.account.balance)}
         </strong>
         <div className="balance-card__sub">
-          <span>
-            <ArrowDownLeft size={14} /> {formatIDR(data.account.pending, { compact: true })} tertunda
-          </span>
-          <span><Wallet size={14} /> {data.currentMonth.count} transaksi bulan ini</span>
+          <span><FileText size={14} /> {data.currentMonth.count} transaksi bulan ini</span>
+          <span><FileText size={14} /> {data.pending.count} invoice menunggu</span>
         </div>
-        <div className="balance-card__target">
-          <div className="row row--between">
-            <span>{data.account.targetLabel}</span>
-            <strong>{balancePct}%</strong>
+        {data.account.target > 0 && (
+          <div className="balance-card__target">
+            <div className="row row--between">
+              <span>{data.account.targetLabel}</span>
+              <strong>{balancePct}%</strong>
+            </div>
+            <div className="balance-card__progress">
+              <i style={{ width: `${balancePct}%` }} />
+            </div>
+            <small>Target {formatIDR(data.account.target, { compact: true })}</small>
           </div>
-          <div className="balance-card__progress">
-            <i style={{ width: `${balancePct}%` }} />
-          </div>
-          <small>Target {formatIDR(data.account.target, { compact: true })}</small>
-        </div>
-        <div className="balance-card__actions">
-          <Link className="btn btn--lime" to="/app/transfer">
-            <Send size={16} /> Kirim dana
-          </Link>
-          <Link className="btn btn--dark-outline" to="/app/topup">
-            <Plus size={16} /> Top up saldo
-          </Link>
-        </div>
+        )}
       </section>
 
       <div className="stat-grid">
@@ -243,7 +196,7 @@ function OverviewContent({
         <div className="stat-card">
           <div className="stat-card__head">
             Arus kas bersih
-            <span className="stat-card__icon"><Wallet size={16} /></span>
+            <span className="stat-card__icon"><TrendingUp size={16} /></span>
           </div>
           <strong className={data.currentMonth.net >= 0 ? "positive" : "negative"}>
             {formatIDR(data.currentMonth.net, { compact: true })}
@@ -319,29 +272,6 @@ function OverviewContent({
         </div>
       </section>
 
-      <section className="panel panel--white quick-panel">
-        <header className="panel__header">
-          <div className="panel__title">Aksi cepat</div>
-        </header>
-        <div className="panel__body quick-panel__body">
-          {QUICK_ACTIONS.map((action) => {
-            const Icon = action.icon;
-            return (
-              <Link className="quick-action" to={action.to} key={action.label}>
-                <span className={`quick-action__icon quick-action__icon--${action.tone}`}>
-                  <Icon size={18} />
-                </span>
-                <span>
-                  <strong>{action.label}</strong>
-                  <small>{action.description}</small>
-                </span>
-                <ArrowUpRight size={16} />
-              </Link>
-            );
-          })}
-        </div>
-      </section>
-
       <section className="panel panel--white recent-panel">
         <header className="panel__header">
           <div>
@@ -391,60 +321,6 @@ function OverviewContent({
                 : " Pengeluaran terjaga dibanding bulan lalu."}
             </p>
             <Link to="/app/analitik">Buka analitik <ArrowUpRight size={14} /></Link>
-          </section>
-        )}
-
-        <section className="panel panel--white upcoming-panel">
-          <header className="panel__header">
-            <div className="panel__title">Tagihan terdekat</div>
-            <Link to="/app/tagihan" aria-label="Lihat tagihan"><ArrowRight size={16} /></Link>
-          </header>
-          <div className="panel__body upcoming-panel__body">
-            {data.billsDue.length === 0 && <p className="muted">Semua tagihan lunas.</p>}
-            {data.billsDue.map((bill) => {
-              const days = daysUntil(bill.dueDate);
-              return (
-                <div className="upcoming-row" key={bill.id}>
-                  <span className="upcoming-row__date">
-                    <CalendarDays size={15} />
-                    {formatDate(bill.dueDate, "short")}
-                  </span>
-                  <span className="upcoming-row__copy">
-                    <strong>{bill.provider}</strong>
-                    <small>{bill.period}</small>
-                  </span>
-                  <span className="upcoming-row__amount">
-                    <strong>{formatIDR(bill.amount, { compact: true })}</strong>
-                    <small className={days <= 3 ? "negative" : ""}>
-                      {days < 0 ? `Terlambat ${Math.abs(days)} hari` : `${days} hari lagi`}
-                    </small>
-                  </span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-
-        {data.card && (
-          <section className="mini-card-panel">
-            <div className={`mini-card mini-card--${data.card.gradient}`}>
-              <div className="mini-card__top">
-                <span>{data.card.brand}</span>
-                <span>〜</span>
-              </div>
-              <div className="mini-card__number">•••• {data.card.last4}</div>
-              <div className="mini-card__foot">
-                <span>{data.card.holder}</span>
-                <span>{data.card.expiry}</span>
-              </div>
-            </div>
-            <div className="mini-card-panel__foot">
-              <div>
-                <span>Pemakaian kartu</span>
-                <strong>{formatIDR(data.card.spentThisMonth, { compact: true })}</strong>
-              </div>
-              <Link to="/app/kartu"><CreditCard size={15} /> Kelola</Link>
-            </div>
           </section>
         )}
       </div>

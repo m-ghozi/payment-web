@@ -55,7 +55,6 @@ router.put(
     const payload = validate(
       z.object({
         emailReceipts: z.boolean().optional(),
-        transferAlerts: z.boolean().optional(),
         weeklySummary: z.boolean().optional(),
         productUpdates: z.boolean().optional(),
       }),
@@ -64,29 +63,6 @@ router.put(
     req.user.settings = { ...req.user.settings, ...payload };
     saveDb(getDb());
     res.json({ settings: req.user.settings });
-  }),
-);
-
-router.put(
-  "/security/pin",
-  asyncHandler(async (req, res) => {
-    const payload = validate(
-      z.object({
-        currentPin: z.string().regex(/^\d{6}$/, "PIN saat ini harus 6 digit."),
-        newPin: z.string().regex(/^\d{6}$/, "PIN baru harus 6 digit."),
-      }),
-      req.body,
-    );
-    if (payload.currentPin === payload.newPin) {
-      throw new HttpError(400, "PIN baru harus berbeda dari PIN saat ini.");
-    }
-    if (req.user.pinHash) {
-      const valid = await bcrypt.compare(payload.currentPin, req.user.pinHash);
-      if (!valid) throw new HttpError(401, "PIN saat ini tidak sesuai.");
-    }
-    req.user.pinHash = await bcrypt.hash(payload.newPin, 10);
-    saveDb(getDb());
-    res.json({ ok: true });
   }),
 );
 
@@ -108,19 +84,6 @@ router.put(
     req.user.passwordHash = await bcrypt.hash(payload.newPassword, 10);
     saveDb(getDb());
     res.json({ ok: true });
-  }),
-);
-
-router.put(
-  "/security/two-factor",
-  asyncHandler(async (req, res) => {
-    const { enabled } = validate(
-      z.object({ enabled: z.boolean() }),
-      req.body,
-    );
-    req.user.settings = { ...req.user.settings, twoFactor: enabled };
-    saveDb(getDb());
-    res.json({ settings: req.user.settings });
   }),
 );
 

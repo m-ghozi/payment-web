@@ -64,22 +64,13 @@ export async function reconcilePendingPayments() {
   running = true;
   try {
     const db = getDb();
-    const targets = [
-      ...(db.invoices || [])
-        .filter(
-          (invoice) =>
-            ["menunggu", "jatuh tempo"].includes(invoice.status) &&
-            referencesFor(invoice).length > 0,
-        )
-        .map((target) => ({ type: "invoice", target })),
-      ...(db.topups || [])
-        .filter(
-          (topup) =>
-            topup.status === "menunggu" &&
-            referencesFor(topup).length > 0,
-        )
-        .map((target) => ({ type: "topup", target })),
-    ];
+    const targets = (db.invoices || [])
+      .filter(
+        (invoice) =>
+          ["menunggu", "jatuh tempo"].includes(invoice.status) &&
+          referencesFor(invoice).length > 0,
+      )
+      .map((target) => ({ type: "invoice", target }));
     if (!targets.length) return { matched: 0 };
 
     const paid = await fetchRecentPaid();

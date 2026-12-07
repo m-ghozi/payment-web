@@ -6,6 +6,7 @@ import { ApiError } from "../lib/api";
 import { useAuth } from "../contexts/AuthContext";
 import { useToast } from "../contexts/ToastContext";
 import { usePageMeta } from "../lib/hooks";
+import { BUSINESS } from "../lib/legal";
 import { Spinner } from "../components/ui";
 
 export function Login() {
@@ -107,7 +108,8 @@ export function Login() {
       </form>
 
       <p className="auth__switch">
-        Belum punya akun? <Link to="/daftar">Buat akun gratis</Link>
+        Butuh akses dashboard? Hubungi{" "}
+        <a href={`mailto:${BUSINESS.email}`}>{BUSINESS.email}</a>.
       </p>
     </AuthLayout>
   );

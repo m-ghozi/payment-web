@@ -96,7 +96,7 @@ export function Transactions() {
             <span className="stat-card__icon"><ArrowUpRight size={16} /></span>
           </div>
           <strong>{formatIDR(data?.summary.expense || 0, { compact: true })}</strong>
-          <small>Sudah termasuk transfer dan tagihan</small>
+          <small>Termasuk biaya gateway dan refund</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__head">Arus kas bersih</div>

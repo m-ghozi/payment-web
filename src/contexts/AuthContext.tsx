@@ -16,12 +16,6 @@ interface AuthContextValue {
   account: Account | null;
   loading: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (payload: {
-    name: string;
-    email: string;
-    password: string;
-    company?: string;
-  }) => Promise<void>;
   logout: () => Promise<void>;
   refresh: () => Promise<void>;
   setUser: (user: User) => void;
@@ -76,18 +70,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [applySession],
   );
 
-  const register = useCallback(
-    async (payload: {
-      name: string;
-      email: string;
-      password: string;
-      company?: string;
-    }) => {
-      applySession(await api.auth.register(payload));
-    },
-    [applySession],
-  );
-
   const logout = useCallback(async () => {
     await api.auth.logout();
     setUserState(null);
@@ -108,7 +90,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       account,
       loading,
       login,
-      register,
       logout,
       refresh,
       setUser,
@@ -119,7 +100,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       account,
       loading,
       login,
-      register,
       logout,
       refresh,
       setUser,

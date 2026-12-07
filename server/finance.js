@@ -119,10 +119,6 @@ export function buildOverview(db, userId) {
     .slice(0, 5);
   const topCategory = categories[0];
 
-  const bills = db.bills
-    .filter((bill) => bill.userId === userId && bill.status !== "lunas")
-    .sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
-
   const pendingTxs = transactions.filter((tx) => tx.status === "menunggu");
   const recent = [...transactions]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
@@ -175,8 +171,6 @@ export function buildOverview(db, userId) {
           expenseDelta: percentDelta(current.expense, previous.expense),
         }
       : null,
-    billsDue: bills.slice(0, 3),
-    card: db.cards.find((card) => card.userId === userId) || null,
     notificationsUnread: db.notifications.filter(
       (notification) =>
         notification.userId === userId && !notification.read,

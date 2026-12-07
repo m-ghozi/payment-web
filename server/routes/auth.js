@@ -13,99 +13,16 @@ import {
   LEGACY_DEMO_EMAIL,
   LEGACY_DEMO_ID,
   asyncHandler,
-  nowIso,
   publicUser,
-  uid,
   validate,
 } from "../utils.js";
 
 const router = Router();
 
-const registerSchema = z.object({
-  name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(80),
-  email: z.string().trim().toLowerCase().email("Alamat email tidak valid."),
-  password: z.string().min(8, "Kata sandi minimal 8 karakter.").max(128),
-  company: z.string().trim().max(100).optional().default(""),
-});
-
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Alamat email tidak valid."),
   password: z.string().min(1, "Kata sandi wajib diisi."),
 });
-
-const AVATAR_COLORS = [
-  "#c9f26b",
-  "#f4b860",
-  "#9ad6c2",
-  "#b9c7f7",
-  "#e6a4a4",
-  "#c9b7ec",
-];
-
-router.post(
-  "/register",
-  asyncHandler(async (req, res) => {
-    const payload = validate(registerSchema, req.body);
-    if (payload.email === LEGACY_DEMO_EMAIL) {
-      throw new HttpError(409, "Email tidak dapat digunakan.");
-    }
-    const db = getDb();
-    const exists = db.users.some(
-      (user) => user.email.toLowerCase() === payload.email,
-    );
-    if (exists) {
-      throw new HttpError(409, "Email sudah terdaftar. Silakan masuk.");
-    }
-
-    const user = {
-      id: uid("usr"),
-      name: payload.name,
-      email: payload.email,
-      phone: "",
-      company: payload.company,
-      role: "owner",
-      avatarColor: AVATAR_COLORS[db.users.length % AVATAR_COLORS.length],
-      passwordHash: await bcrypt.hash(payload.password, 10),
-      pinHash: null,
-      createdAt: nowIso(),
-      settings: {
-        emailReceipts: true,
-        transferAlerts: true,
-        weeklySummary: true,
-        productUpdates: false,
-        twoFactor: false,
-        language: "id",
-        timezone: "Asia/Jakarta",
-      },
-    };
-    db.users.push(user);
-    db.accounts.push({
-      userId: user.id,
-      balance: 0,
-      pending: 0,
-      target: 0,
-      targetLabel: "Target kas pertama",
-    });
-    db.notifications.unshift({
-      id: uid("ntf"),
-      userId: user.id,
-      title: `Selamat datang, ${user.name.split(" ")[0]}!`,
-      body: "Akun Anda siap. Top up saldo atau buat invoice pertama untuk mulai menerima pembayaran.",
-      type: "success",
-      read: false,
-      href: "/app/topup",
-      createdAt: nowIso(),
-    });
-    saveDb(db);
-
-    const token = signSession(user.id);
-    setSessionCookie(res, token);
-    res.status(201).json({
-      user: publicUser(user),
-      account: getAccount(user.id),
-    });
-  }),
-);
 
 router.post(
   "/login",

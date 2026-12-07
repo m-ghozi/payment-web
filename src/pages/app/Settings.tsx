@@ -6,7 +6,6 @@ import {
   Building2,
   CheckCircle2,
   CreditCard,
-  KeyRound,
   LockKeyhole,
   Mail,
   Phone,
@@ -100,15 +99,6 @@ export function Settings() {
     onError: (error) => toast.error("Gagal", (error as Error).message),
   });
 
-  const updateTwoFactor = useMutation({
-    mutationFn: (enabled: boolean) => api.settings.setTwoFactor(enabled),
-    onSuccess: ({ settings: updated }) => {
-      if (user) setUser({ ...user, settings: updated });
-      queryClient.invalidateQueries({ queryKey: ["settings"] });
-      toast.success(updated.twoFactor ? "2FA diaktifkan" : "2FA dinonaktifkan");
-    },
-  });
-
   return (
     <div className="page-settings">
       <PageHeader
@@ -200,7 +190,6 @@ export function Settings() {
               <div className="panel__body">
                 {[
                   { key: "emailReceipts", title: "Bukti transaksi email", desc: "Kirim bukti pembayaran otomatis ke email Anda." },
-                  { key: "transferAlerts", title: "Peringatan transfer", desc: "Dapatkan notifikasi setiap transfer berhasil atau gagal." },
                   { key: "weeklySummary", title: "Ringkasan mingguan", desc: "Laporan arus kas ringkas setiap Senin pagi." },
                   { key: "productUpdates", title: "Pembaruan produk", desc: "Info fitur baru dan tips penggunaan Sagara." },
                 ].map((item) => (
@@ -236,32 +225,15 @@ export function Settings() {
                   <ShieldCheck size={19} className="muted" />
                 </header>
                 <div className="panel__body">
-                  <div className="switch-row">
-                    <div className="switch-row__copy">
-                      <strong>Verifikasi dua langkah (2FA)</strong>
-                      <span>Tambahkan lapisan keamanan saat masuk ke akun.</span>
-                    </div>
-                    <button
-                      type="button"
-                      className="toggle"
-                      role="switch"
-                      aria-checked={Boolean(settings?.twoFactor)}
-                      aria-label="Verifikasi dua langkah"
-                      onClick={() => updateTwoFactor.mutate(!settings?.twoFactor)}
-                    />
-                  </div>
                   <div className="security-info">
                     <LockKeyhole size={17} />
                     <span>
-                      Jangan bagikan PIN atau kata sandi Anda kepada siapa pun.
+                      Jangan bagikan kata sandi Anda kepada siapa pun.
                     </span>
                   </div>
                 </div>
               </section>
-              <div className="grid grid--2">
-                <ChangePin />
-                <ChangePassword />
-              </div>
+              <ChangePassword />
             </div>
           ) : (
             <div className="stack" style={{ gap: 20 }}>
@@ -270,7 +242,7 @@ export function Settings() {
                   <div>
                     <div className="panel__title">Integrasi iPaymu Payment Gateway</div>
                     <div className="panel__subtitle">
-                      Terima pembayaran invoice & top up secara otomatis dengan QRIS, Virtual Account, dan E-Wallet
+                      Terima pembayaran invoice secara otomatis dengan QRIS, Virtual Account, dan E-Wallet
                     </div>
                   </div>
                   <span
@@ -426,53 +398,6 @@ export function Settings() {
         </div>
       </div>
     </div>
-  );
-}
-
-function ChangePin() {
-  const toast = useToast();
-  const [currentPin, setCurrentPin] = useState("");
-  const [newPin, setNewPin] = useState("");
-  const [error, setError] = useState("");
-  const mutation = useMutation({
-    mutationFn: (payload: { currentPin: string; newPin: string }) => api.settings.updatePin(payload),
-    onSuccess: () => {
-      setCurrentPin("");
-      setNewPin("");
-      setError("");
-      toast.success("PIN diperbarui", "Gunakan PIN baru untuk transaksi berikutnya.");
-    },
-    onError: (caught) => setError((caught as ApiError).message),
-  });
-
-  return (
-    <form
-      className="panel panel--white"
-      onSubmit={(event) => {
-        event.preventDefault();
-        mutation.mutate({ currentPin, newPin });
-      }}
-    >
-      <header className="panel__header">
-        <div>
-          <div className="panel__title">Ubah PIN</div>
-          <div className="panel__subtitle">6 digit angka</div>
-        </div>
-        <KeyRound size={18} className="muted" />
-      </header>
-      <div className="panel__body stack" style={{ gap: 14 }}>
-        <Field label="PIN saat ini" htmlFor="currentPin">
-          <Input id="currentPin" type="password" inputMode="numeric" maxLength={6} value={currentPin} onChange={(event) => setCurrentPin(event.target.value.replace(/\D/g, ""))} />
-        </Field>
-        <Field label="PIN baru" htmlFor="newPin">
-          <Input id="newPin" type="password" inputMode="numeric" maxLength={6} value={newPin} onChange={(event) => setNewPin(event.target.value.replace(/\D/g, ""))} />
-        </Field>
-        {error && <div className="form-error">{error}</div>}
-        <button className="btn btn--sm" type="submit" disabled={mutation.isPending || newPin.length !== 6}>
-          Simpan PIN
-        </button>
-      </div>
-    </form>
   );
 }
 

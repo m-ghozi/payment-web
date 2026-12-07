@@ -13,17 +13,14 @@ import { HttpError, LEGACY_DEMO_EMAIL, LEGACY_DEMO_ID } from "./utils.js";
 import authRoutes from "./routes/auth.js";
 import overviewRoutes from "./routes/overview.js";
 import transactionRoutes from "./routes/transactions.js";
-import transferRoutes from "./routes/transfers.js";
-import topupRoutes from "./routes/topups.js";
-import billRoutes from "./routes/bills.js";
 import invoiceRoutes from "./routes/invoices.js";
 import publicRoutes from "./routes/public.js";
 import analyticsRoutes from "./routes/analytics.js";
-import cardRoutes from "./routes/cards.js";
 import settingsRoutes from "./routes/settings.js";
 import notificationRoutes from "./routes/notifications.js";
 import webhookRoutes from "./routes/webhooks.js";
 import { reconcilePendingPayments } from "./reconcile.js";
+import { ensureOwnerAccount } from "./bootstrap.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.join(__dirname, "..", "dist");
@@ -99,12 +96,8 @@ app.use("/api/webhooks", webhookRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/overview", overviewRoutes);
 app.use("/api/transactions", transactionRoutes);
-app.use("/api", transferRoutes);
-app.use("/api/topups", topupRoutes);
-app.use("/api/bills", billRoutes);
 app.use("/api/invoices", invoiceRoutes);
 app.use("/api/analytics", analyticsRoutes);
-app.use("/api/cards", cardRoutes);
 app.use("/api/settings", settingsRoutes);
 app.use("/api/notifications", notificationRoutes);
 
@@ -171,6 +164,8 @@ if (config.isProduction) {
     );
   }
 }
+
+await ensureOwnerAccount();
 
 app.listen(config.port, () => {
   console.log(

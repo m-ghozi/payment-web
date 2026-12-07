@@ -4,12 +4,12 @@ import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  CheckCircle2,
   ChevronDown,
-  CreditCard,
+  FileText,
   Menu,
   QrCode,
   ReceiptText,
-  Send,
   ShieldCheck,
   X,
   Zap,
@@ -50,7 +50,7 @@ const PLANS = [
       "Riwayat transaksi 30 hari",
       "Dukungan email",
     ],
-    cta: "Mulai gratis",
+    cta: "Hubungi kami",
   },
   {
     name: "Tumbuh",
@@ -59,13 +59,12 @@ const PLANS = [
     yearly: 119_000,
     features: [
       "Semua fitur paket Mulai",
-      "Transfer tanpa batas",
-      "Invoice & tagihan otomatis",
+      "Invoice & pengingat otomatis",
       "Analitik arus kas penuh",
-      "Kartu virtual & fisik",
+      "Ekspor laporan",
       "Dukungan prioritas",
     ],
-    cta: "Coba 14 hari",
+    cta: "Hubungi kami",
     featured: true,
   },
   {
@@ -91,12 +90,12 @@ const FAQS = [
     a: "Bisa. Paket Mulai selalu gratis dan mencakup penerimaan pembayaran dasar, 25 transaksi per bulan, serta riwayat 30 hari. Anda baru perlu berlangganan saat volume transaksi dan kebutuhan fitur bertambah.",
   },
   {
-    q: "Berapa lama dana masuk ke saldo Sagara?",
+    q: "Kapan pembayaran invoice tercatat?",
     a: "Pembayaran QRIS dan e-wallet biasanya langsung tercatat. Virtual account dan transfer bank diverifikasi otomatis dalam 1–5 menit. Semua status terlihat real-time di halaman transaksi.",
   },
   {
     q: "Apakah data keuangan kami aman?",
-    a: "Sagara menggunakan autentikasi berbasis sesi, enkripsi data dalam perjalanan, PIN transaksi, serta jejak audit untuk setiap perubahan penting. Akses dibatasi secara ketat sesuai peran tim Anda.",
+    a: "Sagara menggunakan autentikasi berbasis sesi, enkripsi data dalam perjalanan, pembatasan akses, serta jejak audit untuk setiap perubahan penting.",
   },
   {
     q: "Bisakah klien membayar invoice tanpa akun Sagara?",
@@ -111,18 +110,18 @@ const FAQS = [
 const STEPS = [
   {
     n: "01",
-    title: "Buat akun bisnis",
-    body: "Isi identitas usaha, atur PIN keamanan, dan ruang kerja Anda siap dalam beberapa menit.",
+    title: "Pilih layanan",
+    body: "Hubungi Sagara, pilih paket, dan tentukan kebutuhan penagihan bisnis Anda.",
   },
   {
     n: "02",
-    title: "Hubungkan alur uang",
-    body: "Terima pembayaran, tambahkan rekening tujuan, dan Atur tagihan rutin dalam satu tempat.",
+    title: "Terima invoice",
+    body: "Sagara mengirim invoice dengan tautan pembayaran publik yang bisa dibuka tanpa akun.",
   },
   {
     n: "03",
-    title: "Lihat gambaran besarnya",
-    body: "Analitik merangkum pemasukan, pengeluaran, dan tren arus kas tanpa perlu spreadsheet.",
+    title: "Bayar & pantau",
+    body: "Bayar melalui QRIS, Virtual Account, atau e-wallet; status dan laporan tercatat otomatis.",
   },
 ];
 
@@ -136,7 +135,7 @@ const METRICS = [
 export function Landing() {
   usePageMeta(
     "Sagara — Arus kas bisnis, tanpa hambatan",
-    "Sagara menyatukan penerimaan pembayaran, transfer, tagihan, invoice, dan analitik keuangan bisnis dalam satu ruang kerja yang tenang dan cepat.",
+    "Sagara menyatukan invoice, tautan pembayaran iPaymu, rekonsiliasi, dan analitik penerimaan dalam satu ruang kerja yang tenang dan cepat.",
   );
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -165,9 +164,14 @@ export function Landing() {
                 <Link className="site-header__login" to="/masuk">
                   Masuk
                 </Link>
-                <Link className="btn btn--lime" to="/daftar">
-                  Mulai gratis <ArrowUpRight size={16} />
-                </Link>
+                <a
+                  className="btn btn--lime"
+                  href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang layanan.")}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Hubungi kami <ArrowUpRight size={16} />
+                </a>
               </>
             )}
             <button
@@ -197,13 +201,15 @@ export function Landing() {
               <Link to="/masuk" onClick={() => setMenuOpen(false)}>
                 Masuk
               </Link>
-              <Link
+              <a
                 className="btn btn--lime"
-                to="/daftar"
+                href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang layanan.")}
+                target="_blank"
+                rel="noreferrer"
                 onClick={() => setMenuOpen(false)}
               >
-                Mulai gratis
-              </Link>
+                Hubungi kami
+              </a>
             </div>
           </nav>
         )}
@@ -229,16 +235,21 @@ export function Landing() {
               </Reveal>
               <Reveal delay={2}>
                 <p className="hero__lead">
-                  Terima pembayaran, kirim dana, kelola tagihan, dan pahami
-                  keuangan dalam satu ruang kerja yang tenang—dirancang untuk
-                  bisnis yang bergerak cepat.
+                  Terima pembayaran, buat invoice, dan pahami arus kas bisnis
+                  dalam satu ruang kerja yang tenang—dirancang untuk bisnis
+                  yang bergerak cepat.
                 </p>
               </Reveal>
               <Reveal delay={3}>
                 <div className="hero__actions">
-                  <Link className="btn btn--lime btn--lg" to="/daftar">
-                    Buka akun gratis <ArrowUpRight size={18} />
-                  </Link>
+                  <a
+                    className="btn btn--lime btn--lg"
+                    href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang layanan.")}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    Hubungi kami <ArrowUpRight size={18} />
+                  </a>
                 </div>
               </Reveal>
               <Reveal delay={3}>
@@ -266,7 +277,7 @@ export function Landing() {
                   <span className="dash-preview__date">November 2026</span>
                 </div>
                 <div className="dash-preview__balance">
-                  <span>Saldo tersedia</span>
+                  <span>Total diterima</span>
                   <strong>{formatIDR(248_560_000)}</strong>
                   <div className="dash-preview__progress">
                     <i style={{ width: "82%" }} />
@@ -287,7 +298,7 @@ export function Landing() {
                 <div className="dash-preview__rows">
                   {[
                     ["Pembayaran diterima", "+ Rp 6.850.000"],
-                    ["Transfer ke Budi S.", "− Rp 1.500.000"],
+                    ["Biaya gateway iPaymu", "− Rp 1.500.000"],
                     ["Pembayaran invoice", "+ Rp 7.750.000"],
                   ].map(([label, amount]) => (
                     <div key={label} className="dash-preview__row">
@@ -326,8 +337,8 @@ export function Landing() {
             <div className="hero__reel-track">
               {Array.from({ length: 2 }).map((_, group) => (
                 <span key={group}>
-                  Penerimaan pembayaran <i>✦</i> Transfer instan <i>✦</i> Invoice
-                  pintar <i>✦</i> Tagihan otomatis <i>✦</i> Analitik real-time{" "}
+                  Penerimaan pembayaran <i>✦</i> Tautan pembayaran <i>✦</i> Invoice
+                  pintar <i>✦</i> Rekonsiliasi otomatis <i>✦</i> Analitik real-time{" "}
                   <i>✦</i>
                 </span>
               ))}
@@ -368,11 +379,11 @@ export function Landing() {
                   <h3>Terima bayar dari mana saja</h3>
                   <p>
                     Bagikan satu tautan untuk QRIS, virtual account, dan
-                    e-wallet. Pembayaran langsung masuk ke saldo bisnis Anda.
+                    e-wallet. Pembayaran tercatat dan dikaitkan ke invoice Anda.
                   </p>
-                  <Link to="/daftar" className="text-link">
+                  <a href="#harga" className="text-link">
                     Jelajahi penerimaan <ArrowUpRight size={15} />
-                  </Link>
+                  </a>
                 </div>
                 <div className="bento__art bento__art--payment">
                   <div className="qr-tile">
@@ -409,36 +420,35 @@ export function Landing() {
               </Reveal>
 
               <Reveal className="bento__card" delay={1}>
-                <span className="bento__number">02 / TRANSFER</span>
+                <span className="bento__number">02 / INVOICE</span>
                 <div className="bento__icon">
-                  <Send size={22} />
+                  <FileText size={22} />
                 </div>
-                <h3>Kirim dana tanpa drama</h3>
+                <h3>Invoice dengan tautan pembayaran</h3>
                 <p>
-                  Simpan kontak, kirim pembayaran dengan PIN, dan bukti
-                  transaksi tersimpan otomatis.
+                  Buat invoice, kirim tautan publik, dan biarkan klien membayar
+                  tanpa mendaftar.
                 </p>
                 <div className="contact-chips">
-                  <span>Budi S.</span>
-                  <span>Siti R.</span>
-                  <span>+3</span>
+                  <span>INV-2026-0146</span>
+                  <span>Lunas</span>
                 </div>
               </Reveal>
 
               <Reveal className="bento__card" delay={1}>
-                <span className="bento__number">03 / TAGIHAN</span>
+                <span className="bento__number">03 / REKONSILIASI</span>
                 <div className="bento__icon">
-                  <ReceiptText size={22} />
+                  <CheckCircle2 size={22} />
                 </div>
-                <h3>Tagihan tidak terlewat</h3>
+                <h3>Pembayaran tercatat otomatis</h3>
                 <p>
-                  Listrik, internet, dan BPJS dipantau dalam satu daftar dengan
-                  pengingat sebelum jatuh tempo.
+                  Callback iPaymu dan rekonsiliasi berkala menjaga status invoice
+                  tetap akurat.
                 </p>
                 <div className="bill-mini">
-                  <span>PLN</span>
+                  <span>iPaymu</span>
                   <i />
-                  <strong>3 hari</strong>
+                  <strong>Berhasil</strong>
                 </div>
               </Reveal>
 
@@ -450,9 +460,9 @@ export function Landing() {
                     Lihat tren pemasukan, kategori pengeluaran terbesar, dan
                     arus kas bersih kapan pun Anda butuh.
                   </p>
-                  <Link to="/daftar" className="text-link">
+                  <a href="#harga" className="text-link">
                     Lihat analitik <ArrowUpRight size={15} />
-                  </Link>
+                  </a>
                 </div>
                 <div className="bento__art bento__art--chart">
                   <div className="chart-mini__head">
@@ -488,22 +498,22 @@ export function Landing() {
 
               <Reveal className="bento__card bento__card--large" delay={2}>
                 <div className="bento__copy">
-                  <span className="bento__number">05 / KONTROL</span>
+                  <span className="bento__number">05 / LAPORAN</span>
                   <div className="bento__icon">
-                    <CreditCard size={22} />
+                    <FileText size={22} />
                   </div>
-                  <h3>Kartu dengan aturan jelas</h3>
+                  <h3>Laporan siap untuk pembukuan</h3>
                   <p>
-                    Kartu virtual dan fisik terhubung ke saldo bisnis. Bekukan
-                    kapan saja dan tetapkan limit bulanan dalam hitungan detik.
+                    Ekspor transaksi dan pantau penerimaan tanpa menyusun
+                    spreadsheet manual.
                   </p>
                 </div>
                 <div className="bento__art">
                   <div className="card-mini-bento">
-                    <span>limit / bulan</span>
-                    <strong>Rp 25 jt</strong>
+                    <span>Ekspor transaksi</span>
+                    <strong>CSV</strong>
                     <i />
-                    <small>34% terpakai dari limit kartu</small>
+                    <small>Rekap penerimaan & biaya gateway</small>
                   </div>
                 </div>
               </Reveal>
@@ -524,9 +534,14 @@ export function Landing() {
                 Tidak ada migrasi rumit, tidak ada spreadsheet yang harus
                 diselamatkan. Cukup mulai dari tempat Anda berdiri sekarang.
               </p>
-              <Link className="btn btn--lime" to="/daftar">
-                Mulai sekarang <ArrowRight size={17} />
-              </Link>
+              <a
+                className="btn btn--lime"
+                href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang layanan.")}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Hubungi kami <ArrowRight size={17} />
+              </a>
             </Reveal>
             <ol className="steps__list">
               {STEPS.map((step, index) => (
@@ -611,12 +626,14 @@ export function Landing() {
                         ? "Ditagih tahunan"
                         : "Ditagih bulanan"}
                   </p>
-                  <Link
-                    to={plan.name === "Skala" ? "/daftar" : "/daftar"}
+                  <a
+                    href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang paket layanan.")}
+                    target="_blank"
+                    rel="noreferrer"
                     className={`btn ${plan.featured ? "btn--lime" : "btn--outline"} btn--block`}
                   >
                     {plan.cta} <ArrowUpRight size={16} />
-                  </Link>
+                  </a>
                   <ul className="plan__features">
                     {plan.features.map((feature) => (
                       <li key={feature}>
@@ -676,13 +693,17 @@ export function Landing() {
                 <em>keuangan yang lebih tenang.</em>
               </h2>
               <p>
-                Buka akun gratis dalam hitungan menit dan mulai kelola
-                keuangan bisnis Anda.
+                Hubungi kami untuk mulai menagih pelanggan dengan Sagara.
               </p>
               <div className="final-cta__actions">
-                <Link className="btn btn--lime btn--lg" to="/daftar">
-                  Mulai gratis <ArrowUpRight size={18} />
-                </Link>
+                <a
+                  className="btn btn--lime btn--lg"
+                  href={whatsappUrl("Halo Sagara, saya ingin mulai menggunakan layanan.")}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  Hubungi kami <ArrowUpRight size={18} />
+                </a>
               </div>
             </Reveal>
             <div className="final-cta__decor" aria-hidden="true">
@@ -705,10 +726,10 @@ export function Landing() {
           </div>
           <div className="footer__col">
             <h4>Produk</h4>
-            <Link to="/app">Dashboard</Link>
-            <Link to="/daftar">Penerimaan</Link>
-            <Link to="/daftar">Transfer</Link>
-            <Link to="/daftar">Invoice</Link>
+            <Link to="/masuk">Dashboard</Link>
+            <a href="#produk">Penerimaan</a>
+            <a href="#produk">Invoice</a>
+            <a href="#produk">Analitik</a>
           </div>
           <div className="footer__col">
             <h4>Perusahaan</h4>

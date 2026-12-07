@@ -4,9 +4,6 @@ import type {
   AppConfig,
   AppNotification,
   AuthSession,
-  Bill,
-  Card,
-  Contact,
   GatewaySettingsInfo,
   GatewayTestResult,
   Invoice,
@@ -16,7 +13,6 @@ import type {
   CheckoutSessionResponse,
   PaymentGatewayConfig,
   PublicInvoice,
-  Topup,
   Transaction,
   TransactionsResponse,
   User,
@@ -70,11 +66,6 @@ const put = (payload: unknown): RequestInit => ({
   body: JSON.stringify(payload),
 });
 
-const patch = (payload: unknown): RequestInit => ({
-  method: "PATCH",
-  body: JSON.stringify(payload),
-});
-
 function queryString(values: Record<string, string | number | undefined>) {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
@@ -89,12 +80,6 @@ export const api = {
     me: () => request<AuthSession>("/api/auth/me"),
     login: (payload: { email: string; password: string }) =>
       request<AuthSession>("/api/auth/login", json(payload)),
-    register: (payload: {
-      name: string;
-      email: string;
-      password: string;
-      company?: string;
-    }) => request<AuthSession>("/api/auth/register", json(payload)),
     logout: () => request<{ ok: true }>("/api/auth/logout", { method: "POST" }),
   },
   overview: {
@@ -119,48 +104,6 @@ export const api = {
       return response.blob();
     },
   },
-  contacts: {
-    list: () => request<Contact[]>("/api/contacts"),
-  },
-  transfers: {
-    create: (payload: {
-      contactId?: string;
-      name: string;
-      bank: string;
-      accountNumber: string;
-      amount: number;
-      note?: string;
-      pin: string;
-    }) =>
-      request<{ transaction: Transaction; contact: Contact; balance: number }>(
-        "/api/transfers",
-        json(payload),
-      ),
-  },
-  topups: {
-    list: () => request<Topup[]>("/api/topups"),
-    create: (payload: { amount: number; method: string }) =>
-      request<{ topup: Topup; transaction: Transaction }>("/api/topups", json(payload)),
-    simulate: (id: string) =>
-      request<{ topup: Topup; transaction: Transaction; balance: number }>(
-        `/api/topups/${id}/simulate`,
-        { method: "POST" },
-      ),
-    checkout: (id: string) =>
-      request<CheckoutSessionResponse>(`/api/topups/${id}/checkout`, { method: "POST" }),
-    paymentStatus: (id: string) =>
-      request<{ status: string; topup: Topup; gatewayStatus?: unknown }>(
-        `/api/topups/${id}/payment-status`,
-      ),
-  },
-  bills: {
-    list: () => request<Bill[]>("/api/bills"),
-    pay: (id: string) =>
-      request<{ bill: Bill; transaction: Transaction; balance: number }>(
-        `/api/bills/${id}/pay`,
-        { method: "POST" },
-      ),
-  },
   invoices: {
     list: () => request<InvoicesResponse>("/api/invoices"),
     create: (payload: {
@@ -183,11 +126,6 @@ export const api = {
     get: (range: string) =>
       request<Analytics>(`/api/analytics?range=${encodeURIComponent(range)}`),
   },
-  cards: {
-    list: () => request<Card[]>("/api/cards"),
-    update: (id: string, payload: { frozen?: boolean; monthlyLimit?: number }) =>
-      request<Card>(`/api/cards/${id}`, patch(payload)),
-  },
   settings: {
     get: () => request<{ user: User; account: Account }>("/api/settings"),
     updateProfile: (payload: {
@@ -198,12 +136,8 @@ export const api = {
     }) => request<{ user: User }>("/api/settings/profile", put(payload)),
     updateNotifications: (payload: Partial<UserSettings>) =>
       request<{ settings: UserSettings }>("/api/settings/notifications", put(payload)),
-    updatePin: (payload: { currentPin: string; newPin: string }) =>
-      request<{ ok: boolean }>("/api/settings/security/pin", put(payload)),
     updatePassword: (payload: { currentPassword: string; newPassword: string }) =>
       request<{ ok: boolean }>("/api/settings/security/password", put(payload)),
-    setTwoFactor: (enabled: boolean) =>
-      request<{ settings: UserSettings }>("/api/settings/security/two-factor", put({ enabled })),
     gateway: () => request<GatewaySettingsInfo>("/api/settings/gateway"),
     testGateway: () => request<GatewayTestResult>("/api/settings/gateway/test", { method: "POST" }),
   },

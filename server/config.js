@@ -25,6 +25,14 @@ export const config = {
   ).replace(/\/$/, ""),
   cookieName: "sagara_session",
   sessionDays: 7,
+  // Akun owner tunggal untuk dashboard staf. Dibuat otomatis saat store masih
+  // kosong; registrasi publik tidak tersedia.
+  owner: {
+    email: (process.env.OWNER_EMAIL || "").trim().toLowerCase(),
+    password: process.env.OWNER_PASSWORD || "",
+    name: (process.env.OWNER_NAME || "Sagara Admin").trim(),
+    company: (process.env.OWNER_COMPANY || "Sagara").trim(),
+  },
   ipaymu: {
     va: (process.env.IPAYMU_VA || "").trim(),
     apiKey: (process.env.IPAYMU_API_KEY || "").trim(),
