@@ -1,11 +1,13 @@
 import { Router } from "express";
+import { randomBytes } from "node:crypto";
 import { z } from "zod";
 import { config } from "../config.js";
+import { findPlan, planPrice, planLabel } from "../plans.js";
 import { ipaymu } from "../services/ipaymu.js";
 import { applyPaymentSuccess } from "./webhooks.js";
 import { getDb, getUserById, saveDb } from "../store.js";
-import { HttpError, asyncHandler, nowIso, validate } from "../utils.js";
-import { findPublicInvoice } from "./invoices.js";
+import { HttpError, asyncHandler, nowIso, uid, validate } from "../utils.js";
+import { findPublicInvoice, nextInvoiceCode } from "./invoices.js";
 
 const router = Router();
 
@@ -124,6 +126,100 @@ router.post(
     res.json({
       ...checkout,
       referenceId,
+      paymentGateway: ipaymu.getPublicConfig(),
+    });
+  }),
+);
+
+const subscribeSchema = z.object({
+  planId: z.enum(["mulai", "tumbuh", "skala"]),
+  billing: z.enum(["monthly", "yearly"]).default("monthly"),
+  name: z.string().trim().min(2, "Nama minimal 2 karakter.").max(100),
+  email: z.string().trim().toLowerCase().email("Email tidak valid."),
+  phone: z.string().trim().max(20).optional().or(z.literal("")),
+  method: z.enum(PAYMENT_METHODS).default("qris"),
+});
+
+/**
+ * Checkout langganan publik dari halaman harga.
+ *
+ * Membuat invoice atas nama merchant tunggal (Sagara) lalu langsung membuat
+ * sesi Redirect Payment iPaymu. Nominal dihitung di server dari katalog paket,
+ * bukan dari body request, agar harga tidak bisa dimanipulasi.
+ */
+router.post(
+  "/subscribe",
+  asyncHandler(async (req, res) => {
+    const payload = validate(subscribeSchema, req.body || {});
+    const plan = findPlan(payload.planId);
+    if (!plan) throw new HttpError(404, "Paket tidak ditemukan.");
+
+    const amount = planPrice(plan, payload.billing);
+    if (amount <= 0) {
+      throw new HttpError(400, "Paket gratis tidak memerlukan pembayaran.");
+    }
+
+    const db = getDb();
+    const owner = db.users.find((user) => user.role === "owner") || db.users[0];
+    if (!owner) {
+      throw new HttpError(
+        503,
+        "Merchant belum siap menerima pembayaran. Hubungi administrator.",
+      );
+    }
+
+    const invoice = {
+      id: uid("inv"),
+      userId: owner.id,
+      code: nextInvoiceCode(db),
+      publicToken: randomBytes(16).toString("hex"),
+      clientName: payload.name,
+      clientEmail: payload.email,
+      description: `Langganan Sagara ${planLabel(plan, payload.billing)}`,
+      amount,
+      status: "menunggu",
+      dueDate: new Date(Date.now() + 24 * 60 * 60 * 1000)
+        .toISOString()
+        .slice(0, 10),
+      createdAt: nowIso(),
+      kind: "langganan",
+      planId: plan.id,
+      billingCycle: payload.billing,
+    };
+
+    const referenceId = `${invoice.code}-${Date.now().toString(36)}`;
+    const checkout = await ipaymu.createPayment({
+      referenceId,
+      amount,
+      description: `${invoice.code} - ${invoice.description}`,
+      customer: {
+        name: payload.name,
+        email: payload.email,
+        phone: payload.phone || undefined,
+      },
+      paymentMethod: payload.method,
+      returnUrl: `${config.publicUrl}/i/${invoice.publicToken}?status=finish`,
+      notifyUrl: `${config.publicUrl}/api/webhooks/ipaymu`,
+      cancelUrl: `${config.publicUrl}/i/${invoice.publicToken}?status=cancel`,
+    });
+
+    invoice.paymentReference = referenceId;
+    invoice.paymentReferences = [referenceId];
+    invoice.paymentSessionId = checkout.sessionId || null;
+    invoice.paymentUrl = checkout.url || null;
+    invoice.paymentMethod = paymentMethodLabel(payload.method);
+    invoice.payerName = payload.name;
+    invoice.payerEmail = payload.email;
+    db.invoices.unshift(invoice);
+    saveDb(db);
+
+    res.status(201).json({
+      invoiceCode: invoice.code,
+      publicToken: invoice.publicToken,
+      referenceId,
+      url: checkout.url,
+      isSimulated: checkout.isSimulated,
+      warning: checkout.warning,
       paymentGateway: ipaymu.getPublicConfig(),
     });
   }),

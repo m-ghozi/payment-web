@@ -69,6 +69,7 @@ Sagara adalah **merchant tunggal**. Dashboard hanya untuk staf Sagara, invoice d
 | `GET` | `/api/public/invoices/:code` | Detail invoice publik |
 | `POST` | `/api/public/invoices/:code/checkout` | Buat sesi checkout iPaymu untuk invoice |
 | `GET` | `/api/public/invoices/:code/payment-status` | Cek & sinkronisasi status invoice |
+| `POST` | `/api/public/subscribe` | Checkout langganan dari halaman harga (redirect iPaymu) |
 | `GET` | `/api/public/payment-config` | Konfigurasi publik gateway |
 | `POST` | `/api/webhooks/ipaymu` | Callback notifikasi dari iPaymu |
 | `POST` | `/api/webhooks/ipaymu/simulate` | Simulator callback untuk testing lokal |
@@ -161,7 +162,7 @@ Checklist sebelum submit:
 - **Pembayaran ganda** (pembayaran kedua untuk invoice yang sudah lunas), pembayaran setelah refund, dan pembayaran untuk invoice yang dibatalkan dicatat di `overpayments` + notifikasi; tidak dikreditkan otomatis dan perlu refund manual.
 - **Refund parsial** memakai nominal dari callback dan dibatasi sisa dana bersih; callback refund berulang dengan `trx_id` yang sama idempoten.
 - **Rekonsiliasi otomatis:** setiap 5 menit server mencocokkan invoice `menunggu` dengan riwayat transaksi iPaymu (`/history`), sehingga pembayaran tetap tercatat bila callback hilang. Atur `RECONCILE_INTERVAL_MS=0` untuk menonaktifkan.
-- **Timeout 15 detik** untuk setiap request ke API iPaymu.
+- **Timeout 30 detik** untuk setiap request ke API iPaymu.
 - **Permission store** `0600` dan folder data/backup `0700`.
 - **Guard store production:** server menolak start jika store masih berisi akun demo lama (`usr_demo`). Cadangkan, hapus `server/data/store.json`, lalu start ulang.
 - Tetap gunakan **iPaymu Sandbox** untuk verifikasi: `IPAYMU_IS_PRODUCTION=false`.

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
@@ -16,9 +16,11 @@ import {
 } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { Reveal } from "../components/Reveal";
+import { Spinner, Modal } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { usePageMeta } from "../lib/hooks";
 import { formatIDR } from "../lib/format";
+import { startIpaymuCheckout } from "../lib/ipaymu";
 import { BUSINESS, whatsappUrl } from "../lib/legal";
 
 const NAV = [
@@ -39,6 +41,7 @@ const CLIENTS = [
 
 const PLANS = [
   {
+    id: "mulai",
     name: "Mulai",
     tagline: "Untuk bisnis yang baru bergerak.",
     monthly: 0,
@@ -53,6 +56,7 @@ const PLANS = [
     cta: "Hubungi kami",
   },
   {
+    id: "tumbuh",
     name: "Tumbuh",
     tagline: "Untuk tim yang mulai scaling.",
     monthly: 149_000,
@@ -64,10 +68,11 @@ const PLANS = [
       "Ekspor laporan",
       "Dukungan prioritas",
     ],
-    cta: "Hubungi kami",
+    cta: "Langganan sekarang",
     featured: true,
   },
   {
+    id: "skala",
     name: "Skala",
     tagline: "Untuk operasi yang kompleks.",
     monthly: 399_000,
@@ -80,9 +85,11 @@ const PLANS = [
       "Manajer akun dedicated",
       "SLA 99,95%",
     ],
-    cta: "Hubungi kami",
+    cta: "Langganan sekarang",
   },
 ];
+
+type Plan = (typeof PLANS)[number];
 
 const FAQS = [
   {
@@ -141,6 +148,62 @@ export function Landing() {
   const [menuOpen, setMenuOpen] = useState(false);
   const [annual, setAnnual] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
+  const [checkoutPlan, setCheckoutPlan] = useState<Plan | null>(null);
+  const [buyerName, setBuyerName] = useState("");
+  const [buyerEmail, setBuyerEmail] = useState("");
+  const [buyerPhone, setBuyerPhone] = useState("");
+  const [checkoutError, setCheckoutError] = useState("");
+  const [checkoutBusy, setCheckoutBusy] = useState(false);
+
+  function openCheckout(plan: Plan) {
+    setCheckoutError("");
+    setCheckoutPlan(plan);
+  }
+
+  async function handleSubscribe(event: FormEvent) {
+    event.preventDefault();
+    if (!checkoutPlan) return;
+    setCheckoutError("");
+    setCheckoutBusy(true);
+    try {
+      const response = await fetch("/api/public/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          planId: checkoutPlan.id,
+          billing: annual ? "yearly" : "monthly",
+          name: buyerName,
+          email: buyerEmail,
+          phone: buyerPhone,
+        }),
+      });
+      const data = (await response.json().catch(() => null)) as
+        | {
+            message?: string;
+            url?: string | null;
+            referenceId?: string;
+            isSimulated?: boolean;
+            warning?: string;
+          }
+        | null;
+      if (!response.ok || !data) {
+        throw new Error(data?.message || "Gagal memulai pembayaran.");
+      }
+      setCheckoutPlan(null);
+      await startIpaymuCheckout({
+        url: data.url || null,
+        referenceId: data.referenceId || "",
+        isSimulated: data.isSimulated,
+        warning: data.warning,
+      });
+    } catch (caught) {
+      setCheckoutError(
+        caught instanceof Error ? caught.message : "Gagal memulai pembayaran.",
+      );
+    } finally {
+      setCheckoutBusy(false);
+    }
+  }
 
   return (
     <div className="landing">
@@ -600,8 +663,7 @@ export function Landing() {
             </div>
 
             <div className="pricing-grid">
-              {PLANS.map((plan, index) => (
-                <Reveal
+              {PLANS.map((plan, index) => (                <Reveal
                   className={`plan ${plan.featured ? "plan--featured" : ""}`}
                   key={plan.name}
                   delay={index as 0 | 1 | 2}
@@ -626,14 +688,24 @@ export function Landing() {
                         ? "Ditagih tahunan"
                         : "Ditagih bulanan"}
                   </p>
-                  <a
-                    href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang paket layanan.")}
-                    target="_blank"
-                    rel="noreferrer"
-                    className={`btn ${plan.featured ? "btn--lime" : "btn--outline"} btn--block`}
-                  >
-                    {plan.cta} <ArrowUpRight size={16} />
-                  </a>
+                  {plan.monthly === 0 ? (
+                    <a
+                      href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang paket layanan.")}
+                      target="_blank"
+                      rel="noreferrer"
+                      className={`btn ${plan.featured ? "btn--lime" : "btn--outline"} btn--block`}
+                    >
+                      {plan.cta} <ArrowUpRight size={16} />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => openCheckout(plan)}
+                      className={`btn ${plan.featured ? "btn--lime" : "btn--outline"} btn--block`}
+                    >
+                      {plan.cta} <ArrowUpRight size={16} />
+                    </button>
+                  )}
                   <ul className="plan__features">
                     {plan.features.map((feature) => (
                       <li key={feature}>
@@ -645,6 +717,11 @@ export function Landing() {
                 </Reveal>
               ))}
             </div>
+            <p className="pricing__payment-note">
+              Pembayaran langganan diproses aman melalui iPaymu — QRIS, Virtual
+              Account, dan E-Wallet. Anda akan diarahkan ke halaman pembayaran
+              iPaymu setelah mengisi data.
+            </p>
           </div>
         </section>
 
@@ -769,6 +846,112 @@ export function Landing() {
           </span>
         </div>
       </footer>
+
+      <Modal
+        open={checkoutPlan !== null}
+        onClose={() => {
+          if (checkoutBusy) return;
+          setCheckoutPlan(null);
+        }}
+        title={
+          checkoutPlan
+            ? `Langganan paket ${checkoutPlan.name}`
+            : "Langganan Sagara"
+        }
+        description={
+          checkoutPlan
+            ? `${annual ? "Ditagih tahunan" : "Ditagih bulanan"} · ${formatIDR(
+                annual ? checkoutPlan.yearly * 12 : checkoutPlan.monthly,
+              )}`
+            : undefined
+        }
+        footer={
+          <>
+            <button
+              type="button"
+              className="btn btn--outline"
+              onClick={() => setCheckoutPlan(null)}
+              disabled={checkoutBusy}
+            >
+              Batal
+            </button>
+            <button
+              type="submit"
+              form="subscribe-form"
+              className="btn btn--lime"
+              disabled={checkoutBusy}
+            >
+              {checkoutBusy ? (
+                <>
+                  <Spinner /> Menghubungkan iPaymu…
+                </>
+              ) : (
+                <>
+                  Lanjut ke pembayaran <ArrowRight size={16} />
+                </>
+              )}
+            </button>
+          </>
+        }
+      >
+        <form id="subscribe-form" className="checkout-form" onSubmit={handleSubscribe}>
+          <p className="checkout-form__note">
+            Pembayaran diproses oleh iPaymu (QRIS, Virtual Account, E-Wallet).
+            Data ini dipakai untuk menerbitkan invoice langganan.
+          </p>
+          <div className="field">
+            <label className="field__label" htmlFor="checkout-name">
+              Nama lengkap / nama bisnis
+            </label>
+            <input
+              id="checkout-name"
+              className="input"
+              value={buyerName}
+              onChange={(event) => setBuyerName(event.target.value)}
+              placeholder="Nama sesuai identitas"
+              minLength={2}
+              maxLength={100}
+              required
+            />
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="checkout-email">
+              Email
+            </label>
+            <input
+              id="checkout-email"
+              type="email"
+              className="input"
+              value={buyerEmail}
+              onChange={(event) => setBuyerEmail(event.target.value)}
+              placeholder="nama@email.com"
+              autoComplete="email"
+              required
+            />
+          </div>
+          <div className="field">
+            <label className="field__label" htmlFor="checkout-phone">
+              Nomor WhatsApp <span>opsional</span>
+            </label>
+            <input
+              id="checkout-phone"
+              type="tel"
+              className="input"
+              value={buyerPhone}
+              onChange={(event) => setBuyerPhone(event.target.value)}
+              placeholder="08xxxxxxxxxx"
+              autoComplete="tel"
+              maxLength={20}
+            />
+          </div>
+          {checkoutError && <p className="field__error">{checkoutError}</p>}
+          <p className="checkout-form__legal">
+            Dengan melanjutkan, Anda menyetujui{" "}
+            <Link to="/syarat-ketentuan">Syarat &amp; Ketentuan</Link> dan{" "}
+            <Link to="/kebijakan-refund">Kebijakan Refund</Link> Sagara.
+          </p>
+        </form>
+      </Modal>
     </div>
   );
 }

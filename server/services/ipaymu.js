@@ -87,20 +87,36 @@ export const ipaymu = {
 
   async request(pathname, method = "POST", payload = {}) {
     const body = method.toUpperCase() === "GET" ? "{}" : JSON.stringify(payload);
-    const res = await fetch(`${config.ipaymu.baseUrl}${pathname}`, {
-      method: method.toUpperCase(),
-      // Jangan biarkan request menggantung tanpa batas; iPaymu yang lambat
-      // tidak boleh menahan request checkout/webhook.
-      signal: AbortSignal.timeout(15_000),
-      headers: {
-        "Content-Type": "application/json",
-        Accept: "application/json",
-        va: config.ipaymu.va,
-        signature: this.sign(method, body),
-        timestamp: timestamp(),
-      },
-      body: method.toUpperCase() === "GET" ? undefined : body,
-    });
+    let res;
+    try {
+      res = await fetch(`${config.ipaymu.baseUrl}${pathname}`, {
+        method: method.toUpperCase(),
+        // Jangan biarkan request menggantung tanpa batas; iPaymu yang lambat
+        // tidak boleh menahan request checkout/webhook.
+        signal: AbortSignal.timeout(30_000),
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "application/json",
+          va: config.ipaymu.va,
+          signature: this.sign(method, body),
+          timestamp: timestamp(),
+        },
+        body: method.toUpperCase() === "GET" ? undefined : body,
+      });
+    } catch (error) {
+      if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+        throw new HttpError(
+          504,
+          "iPaymu tidak merespons tepat waktu. Silakan coba lagi.",
+          "IPAYMU_TIMEOUT",
+        );
+      }
+      throw new HttpError(
+        502,
+        "Tidak dapat terhubung ke iPaymu. Periksa koneksi server.",
+        "IPAYMU_NETWORK",
+      );
+    }
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok || (data.Status && Number(data.Status) >= 400)) {

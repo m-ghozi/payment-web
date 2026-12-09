@@ -1273,6 +1273,41 @@
   align-items: stretch;
 }
 
+.pricing__payment-note {
+  max-width: 620px;
+  margin: 28px auto 0;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--muted);
+}
+
+.checkout-form {
+  display: grid;
+  gap: 16px;
+}
+
+.checkout-form__note {
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: var(--paper-2);
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.checkout-form__legal {
+  font-size: 11px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.checkout-form__legal a {
+  color: var(--teal-strong);
+  font-weight: 700;
+  text-decoration: underline;
+}
+
 .plan {
   position: relative;
   display: flex;
