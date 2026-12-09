@@ -3,6 +3,7 @@ dist
 dist.zip
 .env
 .env.local
+.env.*
 server/data/store.json
 .DS_Store
 *.log
