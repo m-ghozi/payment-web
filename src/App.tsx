@@ -5,6 +5,7 @@ import { AppShell } from "./components/app/AppShell";
 import { Landing } from "./pages/Landing";
 import { Login } from "./pages/Login";
 import { InvoicePublic } from "./pages/InvoicePublic";
+import { PaymentDemo } from "./pages/PaymentDemo";
 import { NotFound } from "./pages/NotFound";
 import { Overview } from "./pages/app/Overview";
 import { Transactions } from "./pages/app/Transactions";
@@ -45,6 +46,7 @@ export default function App() {
           }
         />
         <Route path="/i/:code" element={<InvoicePublic />} />
+        <Route path="/uji-pembayaran" element={<PaymentDemo />} />
         <Route path="/faq" element={<Faq />} />
         <Route path="/syarat-ketentuan" element={<Terms />} />
         <Route path="/kebijakan-refund" element={<RefundPolicy />} />

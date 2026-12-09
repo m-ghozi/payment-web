@@ -1,9 +1,8 @@
-import { useState, type FormEvent } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   ArrowRight,
   ArrowUpRight,
-  Check,
   CheckCircle2,
   ChevronDown,
   FileText,
@@ -16,17 +15,15 @@ import {
 } from "lucide-react";
 import { Logo } from "../components/Logo";
 import { Reveal } from "../components/Reveal";
-import { Spinner, Modal } from "../components/ui";
 import { useAuth } from "../contexts/AuthContext";
 import { usePageMeta } from "../lib/hooks";
 import { formatIDR } from "../lib/format";
-import { startIpaymuCheckout } from "../lib/ipaymu";
 import { BUSINESS, whatsappUrl } from "../lib/legal";
 
 const NAV = [
   { label: "Produk", href: "#produk" },
   { label: "Cara kerja", href: "#cara-kerja" },
-  { label: "Harga", href: "#harga" },
+  { label: "Layanan", href: "#layanan" },
   { label: "Pertanyaan", href: "#faq" },
 ];
 
@@ -39,62 +36,33 @@ const CLIENTS = [
   "ShopeePay",
 ];
 
-const PLANS = [
+const SERVICES = [
   {
-    id: "mulai",
-    name: "Mulai",
-    tagline: "Untuk bisnis yang baru bergerak.",
-    monthly: 0,
-    yearly: 0,
-    features: [
-      "1 akun bisnis",
-      "Penerimaan QRIS & virtual account",
-      "25 transaksi gratis / bulan",
-      "Riwayat transaksi 30 hari",
-      "Dukungan email",
-    ],
-    cta: "Hubungi kami",
+    icon: FileText,
+    title: "Invoice & tautan pembayaran",
+    body: "Invoice diterbitkan dengan tautan publik. Klien membuka tautan dan membayar tanpa perlu membuat akun.",
   },
   {
-    id: "tumbuh",
-    name: "Tumbuh",
-    tagline: "Untuk tim yang mulai scaling.",
-    monthly: 149_000,
-    yearly: 119_000,
-    features: [
-      "Semua fitur paket Mulai",
-      "Invoice & pengingat otomatis",
-      "Analitik arus kas penuh",
-      "Ekspor laporan",
-      "Dukungan prioritas",
-    ],
-    cta: "Langganan sekarang",
-    featured: true,
+    icon: QrCode,
+    title: "Pembayaran melalui iPaymu",
+    body: "QRIS, virtual account, dan e-wallet diproses oleh iPaymu sebagai penyedia jasa pembayaran berizin.",
   },
   {
-    id: "skala",
-    name: "Skala",
-    tagline: "Untuk operasi yang kompleks.",
-    monthly: 399_000,
-    yearly: 319_000,
-    features: [
-      "Semua fitur paket Tumbuh",
-      "Multi pengguna & peran",
-      "Integrasi API & webhook",
-      "Laporan khusus dan ekspor",
-      "Manajer akun dedicated",
-      "SLA 99,95%",
-    ],
-    cta: "Langganan sekarang",
+    icon: ShieldCheck,
+    title: "Status otomatis",
+    body: "Callback iPaymu dan pencocokan berkala memastikan invoice lunas tercatat tanpa perlu cek manual.",
+  },
+  {
+    icon: ReceiptText,
+    title: "Riwayat & laporan",
+    body: "Semua penerimaan tercatat rapi dan dapat diunduh sebagai CSV untuk kebutuhan pembukuan.",
   },
 ];
 
-type Plan = (typeof PLANS)[number];
-
 const FAQS = [
   {
-    q: "Apakah Sagara bisa dipakai tanpa biaya?",
-    a: "Bisa. Paket Mulai selalu gratis dan mencakup penerimaan pembayaran dasar, 25 transaksi per bulan, serta riwayat 30 hari. Anda baru perlu berlangganan saat volume transaksi dan kebutuhan fitur bertambah.",
+    q: "Bagaimana cara bertransaksi dengan Sagara?",
+    a: "Sagara mengirimkan invoice melalui email atau WhatsApp resmi, lengkap dengan tautan pembayaran publik. Anda cukup membuka tautan tersebut dan membayar tanpa perlu membuat akun.",
   },
   {
     q: "Kapan pembayaran invoice tercatat?",
@@ -110,15 +78,15 @@ const FAQS = [
   },
   {
     q: "Apakah bisa diekspor untuk pembukuan?",
-    a: "Transaksi dapat diunduh sebagai CSV kapan saja. Paket Skala juga mendukung integrasi API dan webhook untuk sinkronisasi dengan sistem pembukuan internal Anda.",
+    a: "Transaksi dapat diunduh sebagai CSV kapan saja, sehingga mudah dicocokkan dengan pembukuan internal Anda.",
   },
 ];
 
 const STEPS = [
   {
     n: "01",
-    title: "Pilih layanan",
-    body: "Hubungi Sagara, pilih paket, dan tentukan kebutuhan penagihan bisnis Anda.",
+    title: "Hubungi Sagara",
+    body: "Sampaikan kebutuhan Anda melalui WhatsApp atau email resmi Sagara.",
   },
   {
     n: "02",
@@ -146,64 +114,7 @@ export function Landing() {
   );
   const { user } = useAuth();
   const [menuOpen, setMenuOpen] = useState(false);
-  const [annual, setAnnual] = useState(false);
   const [faqOpen, setFaqOpen] = useState<number | null>(0);
-  const [checkoutPlan, setCheckoutPlan] = useState<Plan | null>(null);
-  const [buyerName, setBuyerName] = useState("");
-  const [buyerEmail, setBuyerEmail] = useState("");
-  const [buyerPhone, setBuyerPhone] = useState("");
-  const [checkoutError, setCheckoutError] = useState("");
-  const [checkoutBusy, setCheckoutBusy] = useState(false);
-
-  function openCheckout(plan: Plan) {
-    setCheckoutError("");
-    setCheckoutPlan(plan);
-  }
-
-  async function handleSubscribe(event: FormEvent) {
-    event.preventDefault();
-    if (!checkoutPlan) return;
-    setCheckoutError("");
-    setCheckoutBusy(true);
-    try {
-      const response = await fetch("/api/public/subscribe", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          planId: checkoutPlan.id,
-          billing: annual ? "yearly" : "monthly",
-          name: buyerName,
-          email: buyerEmail,
-          phone: buyerPhone,
-        }),
-      });
-      const data = (await response.json().catch(() => null)) as
-        | {
-            message?: string;
-            url?: string | null;
-            referenceId?: string;
-            isSimulated?: boolean;
-            warning?: string;
-          }
-        | null;
-      if (!response.ok || !data) {
-        throw new Error(data?.message || "Gagal memulai pembayaran.");
-      }
-      setCheckoutPlan(null);
-      await startIpaymuCheckout({
-        url: data.url || null,
-        referenceId: data.referenceId || "",
-        isSimulated: data.isSimulated,
-        warning: data.warning,
-      });
-    } catch (caught) {
-      setCheckoutError(
-        caught instanceof Error ? caught.message : "Gagal memulai pembayaran.",
-      );
-    } finally {
-      setCheckoutBusy(false);
-    }
-  }
 
   return (
     <div className="landing">
@@ -444,7 +355,7 @@ export function Landing() {
                     Bagikan satu tautan untuk QRIS, virtual account, dan
                     e-wallet. Pembayaran tercatat dan dikaitkan ke invoice Anda.
                   </p>
-                  <a href="#harga" className="text-link">
+                  <a href="#layanan" className="text-link">
                     Jelajahi penerimaan <ArrowUpRight size={15} />
                   </a>
                 </div>
@@ -523,7 +434,7 @@ export function Landing() {
                     Lihat tren pemasukan, kategori pengeluaran terbesar, dan
                     arus kas bersih kapan pun Anda butuh.
                   </p>
-                  <a href="#harga" className="text-link">
+                  <a href="#layanan" className="text-link">
                     Lihat analitik <ArrowUpRight size={15} />
                   </a>
                 </div>
@@ -632,96 +543,48 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="section pricing" id="harga">
+        <section className="section services" id="layanan">
           <div className="container">
             <Reveal className="section-head section-head--center">
-              <span className="eyebrow">Harga yang jujur</span>
+              <span className="eyebrow">Layanan</span>
               <h2 className="display section-title">
-                Mulai gratis. <em>Tumbuh saat siap.</em>
+                Penagihan rapi. <em>Pembayaran langsung masuk.</em>
               </h2>
               <p>
-                Tidak ada biaya tersembunyi. Pilih paket yang mengikuti
-                pertumbuhan bisnis Anda, bukan sebaliknya.
+                Sagara membantu bisnis mengelola invoice dan penerimaan
+                pembayaran melalui satu tautan yang aman dan mudah dibayar.
               </p>
             </Reveal>
 
-            <div className="billing-switch" role="group" aria-label="Pilihan penagihan">
-              <button
-                type="button"
-                className={!annual ? "is-active" : ""}
-                onClick={() => setAnnual(false)}
-              >
-                Bulanan
-              </button>
-              <button
-                type="button"
-                className={annual ? "is-active" : ""}
-                onClick={() => setAnnual(true)}
-              >
-                Tahunan <span>hemat 20%</span>
-              </button>
-            </div>
-
-            <div className="pricing-grid">
-              {PLANS.map((plan, index) => (                <Reveal
-                  className={`plan ${plan.featured ? "plan--featured" : ""}`}
-                  key={plan.name}
-                  delay={index as 0 | 1 | 2}
+            <div className="services-grid">
+              {SERVICES.map((service, index) => (
+                <Reveal
+                  className="service-card"
+                  key={service.title}
+                  delay={index as 0 | 1 | 2 | 3}
                 >
-                  {plan.featured && <span className="plan__flag">Paling dipilih</span>}
-                  <div className="plan__head">
-                    <h3>{plan.name}</h3>
-                    <p>{plan.tagline}</p>
-                  </div>
-                  <div className="plan__price">
-                    <strong className="display">
-                      {plan.monthly === 0
-                        ? "Rp 0"
-                        : formatIDR(annual ? plan.yearly : plan.monthly)}
-                    </strong>
-                    <span>/ bulan</span>
-                  </div>
-                  <p className="plan__note">
-                    {plan.monthly === 0
-                      ? "Selamanya gratis"
-                      : annual
-                        ? "Ditagih tahunan"
-                        : "Ditagih bulanan"}
-                  </p>
-                  {plan.monthly === 0 ? (
-                    <a
-                      href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang paket layanan.")}
-                      target="_blank"
-                      rel="noreferrer"
-                      className={`btn ${plan.featured ? "btn--lime" : "btn--outline"} btn--block`}
-                    >
-                      {plan.cta} <ArrowUpRight size={16} />
-                    </a>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => openCheckout(plan)}
-                      className={`btn ${plan.featured ? "btn--lime" : "btn--outline"} btn--block`}
-                    >
-                      {plan.cta} <ArrowUpRight size={16} />
-                    </button>
-                  )}
-                  <ul className="plan__features">
-                    {plan.features.map((feature) => (
-                      <li key={feature}>
-                        <Check size={15} />
-                        {feature}
-                      </li>
-                    ))}
-                  </ul>
+                  <span className="service-card__icon">
+                    <service.icon size={19} />
+                  </span>
+                  <h3>{service.title}</h3>
+                  <p>{service.body}</p>
                 </Reveal>
               ))}
             </div>
-            <p className="pricing__payment-note">
-              Pembayaran langganan diproses aman melalui iPaymu — QRIS, Virtual
-              Account, dan E-Wallet. Anda akan diarahkan ke halaman pembayaran
-              iPaymu setelah mengisi data.
-            </p>
+
+            <div className="services-actions">
+              <Link className="btn btn--lime btn--lg" to="/uji-pembayaran">
+                Lihat contoh pembayaran <ArrowUpRight size={16} />
+              </Link>
+              <a
+                className="btn btn--outline btn--lg"
+                href={whatsappUrl("Halo Sagara, saya ingin bertanya tentang layanan.")}
+                target="_blank"
+                rel="noreferrer"
+              >
+                Hubungi kami <ArrowUpRight size={16} />
+              </a>
+            </div>
           </div>
         </section>
 
@@ -811,7 +674,7 @@ export function Landing() {
           <div className="footer__col">
             <h4>Perusahaan</h4>
             <a href="#cara-kerja">Cara kerja</a>
-            <a href="#harga">Harga</a>
+            <a href="#layanan">Layanan</a>
             <Link to="/faq">FAQ</Link>
             <Link to="/syarat-ketentuan">Syarat &amp; Ketentuan</Link>
             <Link to="/kebijakan-refund">Kebijakan Refund</Link>
@@ -847,111 +710,6 @@ export function Landing() {
         </div>
       </footer>
 
-      <Modal
-        open={checkoutPlan !== null}
-        onClose={() => {
-          if (checkoutBusy) return;
-          setCheckoutPlan(null);
-        }}
-        title={
-          checkoutPlan
-            ? `Langganan paket ${checkoutPlan.name}`
-            : "Langganan Sagara"
-        }
-        description={
-          checkoutPlan
-            ? `${annual ? "Ditagih tahunan" : "Ditagih bulanan"} · ${formatIDR(
-                annual ? checkoutPlan.yearly * 12 : checkoutPlan.monthly,
-              )}`
-            : undefined
-        }
-        footer={
-          <>
-            <button
-              type="button"
-              className="btn btn--outline"
-              onClick={() => setCheckoutPlan(null)}
-              disabled={checkoutBusy}
-            >
-              Batal
-            </button>
-            <button
-              type="submit"
-              form="subscribe-form"
-              className="btn btn--lime"
-              disabled={checkoutBusy}
-            >
-              {checkoutBusy ? (
-                <>
-                  <Spinner /> Menghubungkan iPaymu…
-                </>
-              ) : (
-                <>
-                  Lanjut ke pembayaran <ArrowRight size={16} />
-                </>
-              )}
-            </button>
-          </>
-        }
-      >
-        <form id="subscribe-form" className="checkout-form" onSubmit={handleSubscribe}>
-          <p className="checkout-form__note">
-            Pembayaran diproses oleh iPaymu (QRIS, Virtual Account, E-Wallet).
-            Data ini dipakai untuk menerbitkan invoice langganan.
-          </p>
-          <div className="field">
-            <label className="field__label" htmlFor="checkout-name">
-              Nama lengkap / nama bisnis
-            </label>
-            <input
-              id="checkout-name"
-              className="input"
-              value={buyerName}
-              onChange={(event) => setBuyerName(event.target.value)}
-              placeholder="Nama sesuai identitas"
-              minLength={2}
-              maxLength={100}
-              required
-            />
-          </div>
-          <div className="field">
-            <label className="field__label" htmlFor="checkout-email">
-              Email
-            </label>
-            <input
-              id="checkout-email"
-              type="email"
-              className="input"
-              value={buyerEmail}
-              onChange={(event) => setBuyerEmail(event.target.value)}
-              placeholder="nama@email.com"
-              autoComplete="email"
-              required
-            />
-          </div>
-          <div className="field">
-            <label className="field__label" htmlFor="checkout-phone">
-              Nomor WhatsApp <span>opsional</span>
-            </label>
-            <input
-              id="checkout-phone"
-              type="tel"
-              className="input"
-              value={buyerPhone}
-              onChange={(event) => setBuyerPhone(event.target.value)}
-              placeholder="08xxxxxxxxxx"
-              autoComplete="tel"
-              maxLength={20}
-            />
-          </div>
-          {checkoutError && <p className="field__error">{checkoutError}</p>}
-          <p className="checkout-form__legal">
-            Dengan melanjutkan, Anda menyetujui{" "}
-            <Link to="/syarat-ketentuan">Syarat &amp; Ketentuan</Link> dan{" "}
-            <Link to="/kebijakan-refund">Kebijakan Refund</Link> Sagara.
-          </p>
-        </form>
-      </Modal>
     </div>
   );
 }

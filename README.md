@@ -69,7 +69,7 @@ Sagara adalah **merchant tunggal**. Dashboard hanya untuk staf Sagara, invoice d
 | `GET` | `/api/public/invoices/:code` | Detail invoice publik |
 | `POST` | `/api/public/invoices/:code/checkout` | Buat sesi checkout iPaymu untuk invoice |
 | `GET` | `/api/public/invoices/:code/payment-status` | Cek & sinkronisasi status invoice |
-| `POST` | `/api/public/subscribe` | Checkout langganan dari halaman harga (redirect iPaymu) |
+| `POST` | `/api/public/demo-checkout` | Uji integrasi pembayaran iPaymu (nominal Rp 1.000) |
 | `GET` | `/api/public/payment-config` | Konfigurasi publik gateway |
 | `POST` | `/api/webhooks/ipaymu` | Callback notifikasi dari iPaymu |
 | `POST` | `/api/webhooks/ipaymu/simulate` | Simulator callback untuk testing lokal |
@@ -138,18 +138,19 @@ Halaman publik yang wajib aktif sebelum submit verifikasi:
 | Syarat & Ketentuan | `/syarat-ketentuan` | 10 poin sesuai panduan iPaymu |
 | Kebijakan Refund | `/kebijakan-refund` | Ruang lingkup, pembatalan, syarat, prosedur, waktu, metode, kontak |
 | Kebijakan Privasi | `/kebijakan-privasi` | Data, tujuan, pembagian, keamanan, retensi, hak pengguna |
+| Uji pembayaran | `/uji-pembayaran` | Checkout iPaymu nominal Rp 1.000 tanpa membuat invoice |
 
 Identitas usaha, email, nomor WhatsApp, alamat operasional, NIB, media sosial, dan jam layanan diatur di satu tempat: `src/lib/legal.ts`. Sebelum submit:
 
 - **Ganti nomor WhatsApp placeholder** dan pastikan email/WhatsApp aktif — tim iPaymu dapat menguji kanal ini.
 - Isi **alamat operasional lengkap** (jalan, nomor, kelurahan, kota, kode pos), bukan hanya nama kota.
-- Isi `owner` (nama pemilik/penanggung jawab sesuai KTP) dan `nib` bila sudah tersedia; keduanya tampil otomatis di halaman legal.
+- Isi `owner` (nama pemilik/penanggung jawab sesuai KTP) dan `identityNumber` (NIK, boleh tersamar) — keduanya tampil otomatis di halaman legal.
 - Isi `socials` bila ada media sosial resmi; kanal ini muncul di FAQ dan footer beranda.
 
 Checklist sebelum submit:
 - Domain publik HTTPS aktif dan URL website diisi di dashboard iPaymu.
 - IP server statis didaftarkan pada menu Integrasi → Validasi IP.
-- Alur checkout invoice benar-benar sampai ke halaman pembayaran iPaymu (bukan simulator).
+- Alur checkout invoice benar-benar sampai ke halaman pembayaran iPaymu (bukan simulator), dan halaman `/uji-pembayaran` dapat dipakai reviewer untuk menguji integrasi.
 - Halaman legal dapat dibuka tanpa login dan ditautkan dari footer beranda, halaman masuk, serta halaman invoice publik.
 - FAQ, Syarat & Ketentuan, dan Kebijakan Refund memakai identitas serta kanal kontak yang sama.
 - Kebijakan Refund mencantumkan jendela pembatalan 1×24 jam dan peran Sagara untuk pesanan invoice.

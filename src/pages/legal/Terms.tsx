@@ -137,9 +137,8 @@ export function Terms() {
             tercatat pada dashboard Sagara.
           </li>
           <li>
-            Jika Sagara menyediakan paket berbayar, harga dan masa berlaku akan
-            ditampilkan sebelum Anda berlangganan. Perubahan harga berlaku pada
-            periode berikutnya setelah pemberitahuan.
+            Harga layanan yang disepakati tercantum pada invoice. Perubahan
+            harga hanya berlaku untuk invoice berikutnya setelah pemberitahuan.
           </li>
         </ul>
       </section>

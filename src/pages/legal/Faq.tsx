@@ -92,8 +92,8 @@ const ITEMS = [
         <p>Untuk mulai menggunakan Sagara:</p>
         <ol>
           <li>
-            Hubungi Sagara melalui email atau WhatsApp untuk memilih paket
-            layanan.
+            Hubungi Sagara melalui email atau WhatsApp untuk menyampaikan
+            kebutuhan layanan Anda.
           </li>
           <li>Sagara akan mengirim invoice dengan tautan pembayaran publik.</li>
           <li>
@@ -233,10 +233,10 @@ const ITEMS = [
     q: "Apakah ada biaya layanan?",
     a: (
       <p>
-        Paket dasar Sagara dapat digunakan tanpa biaya langganan. Biaya layanan
-        pembayaran (payment gateway) mengikuti ketentuan iPaymu dan umumnya
-        dibebankan kepada pembeli pada saat pembayaran. Rincian biaya selalu
-        ditampilkan pada halaman pembayaran sebelum transaksi diselesaikan.
+        Biaya layanan pembayaran (payment gateway) mengikuti ketentuan iPaymu
+        dan umumnya dibebankan kepada pembeli pada saat pembayaran. Rincian
+        biaya selalu ditampilkan pada halaman pembayaran sebelum transaksi
+        diselesaikan.
       </p>
     ),
   },

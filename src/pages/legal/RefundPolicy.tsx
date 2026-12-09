@@ -24,9 +24,9 @@ export function RefundPolicy() {
         <h2>1. Ruang lingkup kebijakan</h2>
         <p>
           Kebijakan ini berlaku untuk seluruh pembayaran yang diproses melalui
-          website dan layanan Sagara, meliputi pembayaran paket/langganan
-          Sagara dan pembayaran invoice yang diterbitkan Sagara. Pembayaran
-          diproses oleh iPaymu sebagai penyedia jasa pembayaran.
+          website dan layanan Sagara, meliputi pembayaran invoice yang
+          diterbitkan Sagara. Pembayaran diproses oleh iPaymu sebagai penyedia
+          jasa pembayaran.
         </p>
         <p>
           Untuk pembayaran invoice, keputusan pemenuhan pesanan dan pengembalian
@@ -64,13 +64,6 @@ export function RefundPolicy() {
             Invoice yang sudah dibayar tidak dapat dibatalkan melalui dashboard.
             Pengembalian dana mengikuti ketentuan pada kebijakan ini.
           </li>
-          <li>
-            Langganan berbayar (jika tersedia) dapat dibatalkan kapan saja.
-            Pembatalan menghentikan perpanjangan berikutnya, namun tidak
-            mengembalikan biaya periode yang sudah berjalan atau sudah
-            digunakan, kecuali diwajibkan hukum atau terjadi kesalahan sistem
-            yang terverifikasi.
-          </li>
         </ul>
       </section>
 
@@ -100,7 +93,6 @@ export function RefundPolicy() {
         <ul>
           <li>perubahan keputusan pembeli setelah pembayaran berhasil;</li>
           <li>layanan atau produk yang sudah diselesaikan atau digunakan;</li>
-          <li>biaya langganan untuk periode yang sudah berjalan;</li>
           <li>kesalahan pengisian data oleh pengguna, termasuk nominal atau identitas;</li>
           <li>keterlambatan yang disebabkan bank, iPaymu, atau penyedia e-wallet;</li>
           <li>biaya layanan payment gateway yang sudah dikenakan oleh iPaymu.</li>
