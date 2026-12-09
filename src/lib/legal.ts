@@ -17,17 +17,22 @@ export const BUSINESS = {
   entity: "Usaha perorangan",
   // Nama pemilik/penanggung jawab usaha.
   owner: "M. Ghozi Syah Putra",
+  // Nomor Identitas (NIK) pemilik usaha. Nilainya harus sama dengan yang
+  // didaftarkan di dashboard iPaymu. Ditampilkan tersamar di halaman legal.
+  identityNumber: "1307**0001",
   // Nomor Induk Berusaha (NIB) belum tersedia; kosongkan.
   nib: "",
-  // Alamat operasional usaha.
-  address: "Balai Gadang Bawah, Luak, Lima Puluh Kota, Sumatera Barat, Indonesia",
-  email: "shirolabsid@gmail.com",
-  whatsapp: "089505258787",
+  // Alamat operasional usaha, mengikuti format iPaymu:
+  // Jalan/Jorong. Desa/Kelurahan. Kecamatan. Kabupaten/Kota. Provinsi. Kode Pos
+  address:
+    "Koto Tuo, Balai Gadang Bawah. Mungo. Luak. Lima Puluh Kota. Sumatera Barat. 26261",
+  email: "ghozi286@gmail.com",
+  whatsapp: "083164967954",
   hours: "Senin–Jumat, 09.00–18.00 WIB",
   responseTime: "2×24 jam",
   // TODO: isi media sosial resmi bila ada, mis. { label: "Instagram", url: "https://instagram.com/..." }.
   socials: [] as SocialLink[],
-  lastUpdated: "7 Desember 2026",
+  lastUpdated: "9 Desember 2026",
 };
 
 export function whatsappUrl(message = "Halo Sagara, saya ingin bertanya.") {

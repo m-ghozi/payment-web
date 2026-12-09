@@ -51,6 +51,18 @@ const ITEMS = [
           beroperasi di Indonesia dan menjalankan kegiatan usahanya sesuai
           peraturan perundang-undangan yang berlaku.
         </p>
+        {BUSINESS.owner && (
+          <p>
+            Pemilik/penanggung jawab: <strong>{BUSINESS.owner}</strong>
+            {BUSINESS.identityNumber && (
+              <>
+                {" "}
+                (Nomor Identitas: {BUSINESS.identityNumber})
+              </>
+            )}
+            .
+          </p>
+        )}
         {BUSINESS.nib && (
           <p>
             Usaha terdaftar dengan Nomor Induk Berusaha (NIB){" "}

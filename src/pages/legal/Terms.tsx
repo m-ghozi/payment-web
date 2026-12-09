@@ -48,6 +48,9 @@ export function Terms() {
           {BUSINESS.owner && (
             <li>Nama pemilik/penanggung jawab: {BUSINESS.owner}</li>
           )}
+          {BUSINESS.identityNumber && (
+            <li>Nomor Identitas (NIK): {BUSINESS.identityNumber}</li>
+          )}
           {BUSINESS.nib && <li>Nomor Induk Berusaha (NIB): {BUSINESS.nib}</li>}
           <li>Alamat operasional: {BUSINESS.address}</li>
           <li>
