@@ -130,10 +130,10 @@ function OverviewContent({
   onChartMode: (mode: "flow" | "net") => void;
   onSelectTx: (id: string) => void;
 }) {
-  const balancePct = Math.min(
+  const balancePct = Math.max(0, Math.min(
     100,
     Math.round((data.account.balance / Math.max(1, data.account.target)) * 100),
-  );
+  ));
 
   return (
     <div className="overview-grid">
@@ -146,15 +146,14 @@ function OverviewContent({
           </svg>
         </div>
         <div className="balance-card__head">
-          <span>Total diterima</span>
-          <span className="badge badge--dark">Tersinkron dengan iPaymu</span>
+          <span>Saldo kas tercatat</span>
         </div>
         <strong className="balance-card__amount">
           {formatIDR(data.account.balance)}
         </strong>
         <div className="balance-card__sub">
           <span><FileText size={14} /> {data.currentMonth.count} transaksi bulan ini</span>
-          <span><FileText size={14} /> {data.pending.count} invoice menunggu</span>
+          <span><FileText size={14} /> {data.receivables.count} invoice belum lunas</span>
         </div>
         {data.account.target > 0 && (
           <div className="balance-card__target">
@@ -205,13 +204,11 @@ function OverviewContent({
         </div>
         <div className="stat-card">
           <div className="stat-card__head">
-            Tingkat keberhasilan
-            <span className="stat-card__icon"><Sparkles size={16} /></span>
+            Piutang terbuka
+            <span className="stat-card__icon"><FileText size={16} /></span>
           </div>
-          <strong>{data.successRate}%</strong>
-          <small>
-            {data.pending.count} transaksi menunggu · {formatIDR(data.pending.amount, { compact: true })}
-          </small>
+          <strong>{formatIDR(data.receivables.amount, { compact: true })}</strong>
+          <small>{data.receivables.count} invoice belum lunas</small>
         </div>
       </div>
 

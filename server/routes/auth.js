@@ -3,6 +3,7 @@ import bcrypt from "bcryptjs";
 import { z } from "zod";
 import {
   clearSessionCookie,
+  hasDashboardAccess,
   requireAuth,
   setSessionCookie,
   signSession,
@@ -41,6 +42,9 @@ router.post(
     }
     if (!user || !(await bcrypt.compare(payload.password, user.passwordHash))) {
       throw new HttpError(401, "Email atau kata sandi tidak sesuai.");
+    }
+    if (!hasDashboardAccess(user)) {
+      throw new HttpError(403, "Langganan belum aktif atau sudah berakhir.");
     }
     const token = signSession(user.id);
     setSessionCookie(res, token);

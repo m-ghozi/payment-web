@@ -69,6 +69,7 @@ export interface Invoice {
   paidAt?: string;
   paymentMethod?: string;
   lastReminderAt?: string;
+  kind?: "langganan";
   refundedAmount?: number;
 }
 
@@ -113,6 +114,7 @@ export interface Overview {
     count: number;
   };
   pending: { count: number; amount: number };
+  receivables: { count: number; amount: number };
   cashflow: CashflowPoint[];
   sparkline: WeeklyPoint[];
   recent: Transaction[];
@@ -186,6 +188,8 @@ export interface AuthSession {
 }
 
 export interface PublicInvoice {
+  canPayWithIpaymu?: boolean;
+  hasSubscriberAccount?: boolean;
   invoice: {
     code: string;
     clientName: string;

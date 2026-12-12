@@ -160,7 +160,7 @@ export function InvoiceNew() {
             <div className="invoice-preview__head">
               <div>
                 <span className="invoice-preview__brand">sagara</span>
-                <small>Pembayaran aman</small>
+                <small>Pencatatan invoice</small>
               </div>
               <span className="badge badge--warning">Menunggu</span>
             </div>

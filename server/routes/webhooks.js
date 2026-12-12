@@ -493,7 +493,7 @@ router.post(
 router.post(
   "/ipaymu/simulate",
   asyncHandler(async (req, res) => {
-    if (config.isProduction) {
+    if (config.isProduction || config.ipaymu.isProduction) {
       throw new HttpError(404, "Endpoint tidak ditemukan.", "NOT_FOUND");
     }
     const {

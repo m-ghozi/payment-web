@@ -1,0 +1,18 @@
+{
+  "billingCycles": {
+    "monthly": { "label": "Bulanan", "months": 1, "unit": "bulan" },
+    "quarterly": { "label": "3 Bulan", "months": 3, "unit": "3 bulan" },
+    "semiannual": { "label": "6 Bulan", "months": 6, "unit": "6 bulan" },
+    "yearly": { "label": "Tahunan", "months": 12, "unit": "tahun" },
+    "once": { "label": "Sekali bayar", "months": 0, "unit": "sekali bayar" }
+  },
+  "plans": [
+    { "id": "starter", "name": "Starter", "listed": true, "monthly": 89000, "quarterly": 249000, "semiannual": 474000, "yearly": 899000 },
+    { "id": "grown", "name": "Growth", "listed": true, "monthly": 189000, "quarterly": 537000, "semiannual": 1014000, "yearly": 1799000 },
+    { "id": "pro", "name": "Pro", "listed": true, "monthly": 449000, "quarterly": 1257000, "semiannual": 2334000, "yearly": 4199000 },
+    { "id": "lifetime", "name": "Lifetime", "listed": true, "once": 6999000 },
+    { "id": "mulai", "name": "Mulai", "monthly": 0, "quarterly": 0, "semiannual": 0, "yearly": 0 },
+    { "id": "tumbuh", "name": "Tumbuh", "monthly": 149000, "quarterly": 417000, "semiannual": 774000, "yearly": 1428000 },
+    { "id": "skala", "name": "Skala", "monthly": 399000, "quarterly": 1137000, "semiannual": 2094000, "yearly": 3828000 }
+  ]
+}

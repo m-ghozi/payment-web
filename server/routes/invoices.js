@@ -4,6 +4,8 @@ import { z } from "zod";
 import { requireAuth } from "../auth.js";
 import {
   addNotification,
+  addTransaction,
+  getAccount,
   getDb,
   getUserById,
   saveDb,
@@ -11,6 +13,7 @@ import {
 import {
   HttpError,
   asyncHandler,
+  cashEntryDate,
   formatIdr,
   nowIso,
   uid,
@@ -146,6 +149,54 @@ router.get(
       (item) => item.id === req.params.id && item.userId === req.userId,
     );
     if (!invoice) throw new HttpError(404, "Invoice tidak ditemukan.");
+    res.json(invoice);
+  }),
+);
+
+router.post(
+  "/:id/record-payment",
+  asyncHandler(async (req, res) => {
+    const db = getDb();
+    const invoice = db.invoices.find((item) => item.id === req.params.id && item.userId === req.userId);
+    if (!invoice) throw new HttpError(404, "Invoice tidak ditemukan.");
+    if (invoice.kind === "langganan") {
+      throw new HttpError(409, "Pembayaran paket dikonfirmasi oleh iPaymu.");
+    }
+    if (invoice.status === "lunas" && invoice.recordedManually) {
+      res.json(invoice);
+      return;
+    }
+    if (!["menunggu", "jatuh tempo"].includes(invoice.status)) {
+      throw new HttpError(409, "Invoice ini tidak dapat dilunasi.");
+    }
+
+    const { date, method } = validate(z.object({
+      date: z.string(),
+      method: z.enum(["Transfer bank", "Tunai", "Lainnya"]),
+    }), req.body);
+    const paidAt = cashEntryDate(date);
+    const account = getAccount(req.userId);
+    if (!account) throw new HttpError(409, "Akun pencatatan belum tersedia.");
+
+    invoice.status = "lunas";
+    invoice.paidAt = paidAt;
+    invoice.paymentMethod = method;
+    invoice.recordedManually = true;
+    account.balance += invoice.amount;
+    addTransaction(req.userId, {
+      type: "invoice",
+      direction: "in",
+      title: `Pelunasan invoice ${invoice.code}`,
+      counterparty: invoice.clientName,
+      category: "pendapatan",
+      method,
+      amount: invoice.amount,
+      note: "Pelunasan dicatat oleh penerbit invoice.",
+      reference: invoice.code,
+      createdAt: paidAt,
+      meta: { invoiceId: invoice.id },
+    });
+    saveDb(db);
     res.json(invoice);
   }),
 );

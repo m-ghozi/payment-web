@@ -89,7 +89,8 @@ router.put(
 
 router.get(
   "/gateway",
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    if (req.user.role === "subscriber") throw new HttpError(403, "Akses khusus staf Sagara.");
     const isConfigured = ipaymu.isConfigured();
     const va = config.ipaymu.va || "";
     const apiKey = config.ipaymu.apiKey || "";
@@ -123,7 +124,8 @@ router.get(
 
 router.post(
   "/gateway/test",
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    if (req.user.role === "subscriber") throw new HttpError(403, "Akses khusus staf Sagara.");
     const result = await ipaymu.testConnection();
     res.json(result);
   }),

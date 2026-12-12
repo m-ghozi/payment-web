@@ -135,3 +135,16 @@ export function toCsv(rows) {
   );
   return `\uFEFF${header.join(";")}\n${lines.join("\n")}`;
 }
+
+
+export function cashEntryDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    throw new HttpError(400, "Tanggal transaksi tidak valid.");
+  }
+  const date = new Date(`${value}T05:00:00.000Z`);
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Jakarta" }).format(new Date());
+  if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== value || value > today) {
+    throw new HttpError(400, "Tanggal transaksi harus valid dan tidak boleh di masa depan.");
+  }
+  return date.toISOString();
+}

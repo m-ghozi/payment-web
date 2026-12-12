@@ -41,6 +41,8 @@ export function parseDigits(value: string) {
 }
 
 const TZ = "Asia/Jakarta";
+export const cashDateToday = () => new Intl.DateTimeFormat("sv-SE", { timeZone: TZ }).format(new Date());
+export const cashPaymentMethods = ["Transfer bank", "Tunai", "Lainnya"];
 
 export function formatDate(value: string | Date, style: "short" | "medium" | "long" = "medium") {
   const date = value instanceof Date ? value : new Date(value);

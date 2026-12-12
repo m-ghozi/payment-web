@@ -120,6 +120,10 @@ export function buildOverview(db, userId) {
   const topCategory = categories[0];
 
   const pendingTxs = transactions.filter((tx) => tx.status === "menunggu");
+  const openInvoices = db.invoices.filter((invoice) =>
+    invoice.userId === userId && invoice.kind !== "langganan" &&
+    ["menunggu", "jatuh tempo"].includes(invoice.status),
+  );
   const recent = [...transactions]
     .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
     .slice(0, 6);
@@ -153,6 +157,7 @@ export function buildOverview(db, userId) {
       expenseDelta: percentDelta(current.expense, previous.expense),
       count: current.successful.length,
     },
+    receivables: { count: openInvoices.length, amount: sum(openInvoices) },
     pending: {
       count: pendingTxs.length,
       amount: sum(pendingTxs),

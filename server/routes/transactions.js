@@ -1,11 +1,52 @@
 import { Router } from "express";
 import { z } from "zod";
 import { requireAuth } from "../auth.js";
-import { getDb } from "../store.js";
-import { HttpError, asyncHandler, toCsv, validate } from "../utils.js";
+import { addTransaction, getAccount, getDb, saveDb } from "../store.js";
+import { HttpError, asyncHandler, cashEntryDate, toCsv, validate } from "../utils.js";
 
 const router = Router();
 router.use(requireAuth);
+
+router.post(
+  "/",
+  asyncHandler(async (req, res) => {
+    const entry = validate(z.object({
+      entryId: z.string().uuid(),
+      direction: z.enum(["in", "out"]),
+      title: z.string().trim().min(2).max(100),
+      amount: z.number().int().min(1).max(1_000_000_000),
+      date: z.string(),
+      method: z.enum(["Transfer bank", "Tunai", "Lainnya"]),
+    }), req.body);
+    const db = getDb();
+    const previous = db.transactions.find((item) =>
+      item.userId === req.userId && item.meta?.entryId === entry.entryId,
+    );
+    if (previous) {
+      res.json(previous);
+      return;
+    }
+
+    const createdAt = cashEntryDate(entry.date);
+    const account = getAccount(req.userId);
+    if (!account) throw new HttpError(409, "Akun pencatatan belum tersedia.");
+    const transaction = addTransaction(req.userId, {
+      type: "manual",
+      direction: entry.direction,
+      title: entry.title,
+      amount: entry.amount,
+      method: entry.method,
+      category: entry.direction === "in" ? "pendapatan" : "pengeluaran",
+      counterparty: "",
+      note: "",
+      createdAt,
+      meta: { entryId: entry.entryId },
+    });
+    account.balance += entry.direction === "in" ? entry.amount : -entry.amount;
+    saveDb(db);
+    res.status(201).json(transaction);
+  }),
+);
 
 router.get(
   "/",

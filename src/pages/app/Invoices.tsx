@@ -21,7 +21,7 @@ import {
 } from "../../components/ui";
 import { api } from "../../lib/api";
 import { useToast } from "../../contexts/ToastContext";
-import { copyText, daysUntil, formatDate, formatIDR } from "../../lib/format";
+import { cashDateToday, cashPaymentMethods, copyText, daysUntil, formatDate, formatIDR } from "../../lib/format";
 import { usePageMeta } from "../../lib/hooks";
 import type { Invoice } from "../../lib/types";
 
@@ -43,6 +43,19 @@ export function Invoices() {
   const { data, isLoading } = useQuery({
     queryKey: ["invoices"],
     queryFn: api.invoices.list,
+  });
+
+  const recordPayment = useMutation({
+    mutationFn: ({ id, date, method }: { id: string; date: string; method: string }) =>
+      api.invoices.recordPayment(id, { date, method }),
+    onSuccess: (invoice) => {
+      for (const key of ["invoices", "transactions", "overview", "analytics", "public-invoice"]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      setSelected((current) => current?.id === invoice.id ? invoice : current);
+      toast.success("Pelunasan tercatat", "Pemasukan sudah ditambahkan ke laporan.");
+    },
+    onError: (error) => toast.error("Pelunasan gagal dicatat", error.message),
   });
 
   const remind = useMutation({
@@ -184,8 +197,8 @@ export function Invoices() {
                       <button
                         type="button"
                         className="icon-btn"
-                        title="Salin tautan pembayaran"
-                        aria-label="Salin tautan pembayaran"
+                        title="Salin tautan invoice"
+                        aria-label="Salin tautan invoice"
                         onClick={() => share(invoice)}
                       >
                         <Copy size={16} />
@@ -229,14 +242,45 @@ export function Invoices() {
               <span>Nominal invoice</span>
               <strong>{formatIDR(selected.amount)}</strong>
             </div>
+            {selected.kind !== "langganan" && ["menunggu", "jatuh tempo"].includes(selected.status) && (
+              <form
+                key={selected.id}
+                className="stack"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  const fields = new FormData(event.currentTarget);
+                  recordPayment.mutate({
+                    id: selected.id,
+                    date: String(fields.get("date")),
+                    method: String(fields.get("method")),
+                  });
+                }}
+              >
+                <p>Catat setelah pembayaran penuh diterima dari klien.</p>
+                <label className="field">
+                  <span className="field__label">Tanggal pembayaran</span>
+                  <input className="input" type="date" name="date" defaultValue={cashDateToday()} max={cashDateToday()} required />
+                </label>
+                <label className="field">
+                  <span className="field__label">Metode pembayaran</span>
+                  <select className="input" name="method">
+                    {cashPaymentMethods.map((method) => <option key={method}>{method}</option>)}
+                  </select>
+                </label>
+                <button type="submit" className="btn" disabled={recordPayment.isPending}>
+                  {recordPayment.isPending ? <Spinner /> : <CheckCircle2 size={16} />}
+                  Catat pelunasan
+                </button>
+              </form>
+            )}
             <div className="invoice-actions">
               <button type="button" onClick={() => share(selected)}>
                 <Copy size={18} />
-                <span><strong>Salin tautan pembayaran</strong><small>Kirim ke email klien</small></span>
+                <span><strong>Salin tautan invoice</strong><small>Kirim ke email klien</small></span>
               </button>
               <a href={`/i/${selected.publicToken || selected.code}`} target="_blank" rel="noreferrer">
                 <ExternalLink size={18} />
-                <span><strong>Lihat halaman klien</strong><small>Pratinjau tampilan pembayaran</small></span>
+                <span><strong>Lihat halaman klien</strong><small>Pratinjau tagihan</small></span>
               </a>
               {selected.status !== "lunas" && selected.status !== "dibatalkan" && selected.status !== "refund" && (
                 <button
@@ -253,7 +297,7 @@ export function Invoices() {
                   type="button"
                   className="is-danger"
                   onClick={() => cancel.mutate(selected.id)}
-                  disabled={cancel.isPending}
+                  disabled={cancel.isPending || recordPayment.isPending}
                 >
                   <XCircle size={18} />
                   <span><strong>Batalkan invoice</strong><small>Tidak dapat dibatalkan setelah dibayar</small></span>

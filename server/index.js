@@ -82,6 +82,7 @@ const payLimiter = rateLimit({
 app.use("/api", globalLimiter);
 app.use("/api/auth", authLimiter);
 app.use("/api/public/invoices", payLimiter);
+app.use("/api/public/subscribe", payLimiter);
 app.use("/api/public/demo-checkout", payLimiter);
 
 app.get("/api/health", (_req, res) => {

@@ -24,11 +24,11 @@ npm start
 
 Aplikasi dan API lalu disajikan bersama di `http://localhost:4000`.
 
-Salin `.env.example` menjadi `.env` untuk mengubah port, origin, atau JWT secret. **Wajib set `JWT_SECRET` di produksi.** Store dimulai kosong; registrasi publik tidak tersedia dan akun dashboard pertama dibuat dari environment.
+Salin `.env.example` menjadi `.env` untuk mengubah port, origin, atau JWT secret. **Wajib set `JWT_SECRET` di produksi.** Store dimulai kosong; akun owner pertama dibuat dari environment. Pelanggan membuat akun melalui checkout langganan.
 
 ## Akun owner
 
-Dashboard hanya untuk staf Sagara. Set variabel berikut di `.env`:
+Untuk membuat akun owner Sagara, set variabel berikut di `.env`:
 
 ```env
 OWNER_EMAIL=owner@sagara.id
@@ -42,13 +42,13 @@ Saat `store.json` masih kosong, server membuat akun owner otomatis. Jika store s
 ## Yang termasuk
 
 - Halaman publik: landing page, halaman masuk, dan halaman pembayaran invoice publik (`/i/:token`).
-- Dashboard staf: ringkasan, transaksi + filter + ekspor CSV, invoice + pratinjau, analitik, pengaturan, notifikasi, dan bantuan.
+- Dashboard: ringkasan, transaksi + filter + ekspor CSV, invoice + pratinjau, analitik, pengaturan, notifikasi, dan bantuan.
 - Fitur UI: pencarian cepat (`Ctrl/⌘ + K`), panel notifikasi, toast, modal konfirmasi, pagination, grafik Recharts, dan layout responsif dengan sidebar drawer di ponsel.
 - API: autentikasi berbasis cookie httpOnly, validasi Zod, rate limiting, dan persistensi JSON.
 
 ## Model produk
 
-Sagara adalah **merchant tunggal**. Dashboard hanya untuk staf Sagara, invoice diterbitkan atas nama Sagara, dan pembayaran diproses melalui satu akun iPaymu. Tidak ada wallet, top up, transfer, kartu, atau tagihan; platform tidak menyimpan dana pelanggan.
+Sagara adalah **merchant tunggal**. Tagihan langganan diterbitkan atas nama Sagara dan dibayar melalui akun iPaymu Sagara. Pelanggan mengelola invoice bisnis mereka dari dashboard masing-masing. Tidak ada wallet, top up, transfer, kartu, atau tagihan; platform tidak menyimpan dana pelanggan.
 
 ## Endpoint API
 
@@ -69,7 +69,8 @@ Sagara adalah **merchant tunggal**. Dashboard hanya untuk staf Sagara, invoice d
 | `GET` | `/api/public/invoices/:code` | Detail invoice publik |
 | `POST` | `/api/public/invoices/:code/checkout` | Buat sesi checkout iPaymu untuk invoice |
 | `GET` | `/api/public/invoices/:code/payment-status` | Cek & sinkronisasi status invoice |
-| `POST` | `/api/public/demo-checkout` | Uji integrasi pembayaran iPaymu (nominal Rp 1.000) |
+| `POST` | `/api/public/subscribe` | Checkout langganan (paket/langganan) langsung ke iPaymu |
+| `POST` | `/api/public/demo-checkout` | Uji integrasi iPaymu Rp 1.000, hanya di lingkungan pengembangan dengan gateway sandbox |
 | `GET` | `/api/public/payment-config` | Konfigurasi publik gateway |
 | `POST` | `/api/webhooks/ipaymu` | Callback notifikasi dari iPaymu |
 | `POST` | `/api/webhooks/ipaymu/simulate` | Simulator callback untuk testing lokal |
@@ -128,6 +129,12 @@ URL callback yang didaftarkan di iPaymu Dashboard (Integration → Setting → C
 - Biaya gateway dan dana bersih (`paid_off`) dicatat terpisah: penerimaan bersih dicatat, selisih biaya menjadi transaksi `biaya`. Refund dari iPaymu membalik penerimaan secara idempoten.
 - Jalankan `npm test` untuk unit test perhitungan settlement dan penomoran invoice.
 
+Pelanggan menentukan email dan kata sandi saat checkout paket. Login aktif setelah pembayaran dikonfirmasi dan berakhir saat periode langganan habis. Perpanjangan memakai email dan kata sandi akun yang sama.
+
+### Pencatatan keuangan
+
+Gunakan **Transaksi → Catat transaksi** untuk pemasukan atau pengeluaran harian. Untuk pembayaran invoice, gunakan **Invoice → Catat pelunasan** agar pemasukan tercatat sekali dan muncul di laporan. Pelunasan manual mencatat pembayaran penuh yang sudah diterima bisnis penerbit invoice. iPaymu memproses biaya langganan software Sagara.
+
 ### Kesiapan Verifikasi iPaymu
 
 Halaman publik yang wajib aktif sebelum submit verifikasi:
@@ -138,7 +145,7 @@ Halaman publik yang wajib aktif sebelum submit verifikasi:
 | Syarat & Ketentuan | `/syarat-ketentuan` | 10 poin sesuai panduan iPaymu |
 | Kebijakan Refund | `/kebijakan-refund` | Ruang lingkup, pembatalan, syarat, prosedur, waktu, metode, kontak |
 | Kebijakan Privasi | `/kebijakan-privasi` | Data, tujuan, pembagian, keamanan, retensi, hak pengguna |
-| Uji pembayaran | `/uji-pembayaran` | Checkout iPaymu nominal Rp 1.000 tanpa membuat invoice |
+| Uji pembayaran | `/uji-pembayaran` | Checkout langganan (paket Tumbuh, bulanan) langsung ke iPaymu |
 
 Identitas usaha, email, nomor WhatsApp, alamat operasional, NIB, media sosial, dan jam layanan diatur di satu tempat: `src/lib/legal.ts`. Sebelum submit:
 
@@ -150,7 +157,7 @@ Identitas usaha, email, nomor WhatsApp, alamat operasional, NIB, media sosial, d
 Checklist sebelum submit:
 - Domain publik HTTPS aktif dan URL website diisi di dashboard iPaymu.
 - IP server statis didaftarkan pada menu Integrasi → Validasi IP.
-- Alur checkout invoice benar-benar sampai ke halaman pembayaran iPaymu (bukan simulator), dan halaman `/uji-pembayaran` dapat dipakai reviewer untuk menguji integrasi.
+- Alur checkout langganan benar-benar sampai ke halaman pembayaran iPaymu (bukan simulator), dan halaman `/uji-pembayaran` dapat dipakai reviewer untuk menguji integrasi. Checkout iPaymu hanya tersedia untuk tagihan paket langganan Sagara. Untuk invoice umum, pembayar menghubungi penerbit invoice.
 - Halaman legal dapat dibuka tanpa login dan ditautkan dari footer beranda, halaman masuk, serta halaman invoice publik.
 - FAQ, Syarat & Ketentuan, dan Kebijakan Refund memakai identitas serta kanal kontak yang sama.
 - Kebijakan Refund mencantumkan jendela pembatalan 1×24 jam dan peran Sagara untuk pesanan invoice.

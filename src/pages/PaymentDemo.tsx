@@ -8,20 +8,22 @@ import { startIpaymuCheckout } from "../lib/ipaymu";
 import { BUSINESS } from "../lib/legal";
 
 /**
- * Halaman uji integrasi pembayaran iPaymu.
+ * Halaman uji integrasi pembayaran langganan via iPaymu.
  *
- * Nominal dikunci di server (Rp 1.000) dan tidak membuat invoice, sehingga
- * aman dipakai sebagai bukti integrasi tanpa mengotori pembukuan merchant.
+ * Halaman ini meniru alur checkout paket langganan (Tumbuh, bulanan) melalui
+ * endpoint /api/public/subscribe, sehingga pembayaran uji memanggil iPaymu
+ * dengan rincian paket dan periode langganan.
  */
 export function PaymentDemo() {
   usePageMeta(
-    "Uji pembayaran iPaymu — Sagara",
-    "Coba alur pembayaran Sagara melalui iPaymu dengan nominal Rp 1.000.",
+    "Uji pembayaran langganan — Sagara",
+    "Coba alur berlangganan Sagara melalui iPaymu dengan paket Tumbuh.",
   );
   const [params] = useSearchParams();
   const status = params.get("status");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -30,16 +32,23 @@ export function PaymentDemo() {
     setError("");
     setBusy(true);
     try {
-      const response = await fetch("/api/public/demo-checkout", {
+      const response = await fetch("/api/public/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email }),
+        body: JSON.stringify({
+          planId: "tumbuh",
+          billing: "monthly",
+          name,
+          email,
+          password,
+        }),
       });
       const data = (await response.json().catch(() => null)) as
         | {
             message?: string;
             url?: string | null;
             referenceId?: string;
+            publicToken?: string;
             isSimulated?: boolean;
             warning?: string;
           }
@@ -52,6 +61,10 @@ export function PaymentDemo() {
         referenceId: data.referenceId || "",
         isSimulated: data.isSimulated,
         warning: data.warning,
+      }, {
+        onSuccess: () => {
+          if (data.publicToken) window.location.assign(`/i/${data.publicToken}?status=finish`);
+        },
       });
     } catch (caught) {
       setError(
@@ -80,10 +93,10 @@ export function PaymentDemo() {
           </span>
           <h1 className="display">Coba alur pembayaran Sagara</h1>
           <p className="demo-card__lead">
-            Halaman ini membuat transaksi uji senilai <strong>Rp 1.000</strong>{" "}
-            dan mengarahkan Anda ke halaman pembayaran iPaymu — QRIS, Virtual
-            Account, atau E-Wallet. Pembayaran uji tidak diterbitkan sebagai
-            invoice.
+            Paket Tumbuh dari Sagara dikenakan Rp 149.000 untuk satu bulan.
+            Pembayaran diproses melalui iPaymu. Untuk meninjau alurnya,
+            cukup lanjutkan sampai halaman checkout iPaymu. Di lingkungan
+            production, menyelesaikan pembayaran akan menagih Anda.
           </p>
 
           {status === "finish" && (
@@ -134,6 +147,21 @@ export function PaymentDemo() {
                 required
               />
             </div>
+            <div className="field">
+              <label className="field__label" htmlFor="demo-password">Kata sandi akun</label>
+              <input
+                id="demo-password"
+                className="input"
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="new-password"
+                minLength={12}
+                maxLength={72}
+                required
+              />
+              <p>Gunakan minimal 12 karakter. Jika sudah berlangganan, gunakan kata sandi akun Anda.</p>
+            </div>
             {error && <p className="field__error">{error}</p>}
             <button type="submit" className="btn btn--lime btn--lg btn--block" disabled={busy}>
               {busy ? (
@@ -141,7 +169,7 @@ export function PaymentDemo() {
                   <Spinner /> Menghubungkan iPaymu…
                 </>
               ) : (
-                <>Bayar Rp 1.000 via iPaymu</>
+                <>Bayar Rp 149.000 via iPaymu</>
               )}
             </button>
           </form>

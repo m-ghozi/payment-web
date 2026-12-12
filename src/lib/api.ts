@@ -86,6 +86,8 @@ export const api = {
     get: () => request<Overview>("/api/overview"),
   },
   transactions: {
+    create: (payload: { entryId: string; direction: "in" | "out"; title: string; amount: number; date: string; method: string }) =>
+      request<Transaction>("/api/transactions", json(payload)),
     list: (params: {
       q?: string;
       direction?: string;
@@ -113,6 +115,8 @@ export const api = {
       amount: number;
       dueDate: string;
     }) => request<Invoice>("/api/invoices", json(payload)),
+    recordPayment: (id: string, payload: { date: string; method: string }) =>
+      request<Invoice>(`/api/invoices/${id}/record-payment`, json(payload)),
     remind: (id: string) =>
       request<{ ok: boolean; invoice: Invoice }>(`/api/invoices/${id}/remind`, {
         method: "POST",

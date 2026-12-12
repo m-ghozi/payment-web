@@ -28,12 +28,12 @@ export function PrivacyPolicy() {
             sandi yang disimpan dalam bentuk hash.
           </li>
           <li>
-            <strong>Data transaksi:</strong> invoice, pembayaran, serta status
+            <strong>Data transaksi:</strong> langganan, pembayaran, serta status
             dan riwayat transaksi.
           </li>
           <li>
-            <strong>Data pelanggan invoice:</strong> nama dan email yang
-            dicantumkan saat membuat invoice.
+            <strong>Data pelanggan langganan:</strong> nama dan email yang
+            dicantumkan saat berlangganan.
           </li>
           <li>
             <strong>Data teknis:</strong> alamat IP, jenis perangkat, dan log
@@ -46,7 +46,7 @@ export function PrivacyPolicy() {
         <h2>2. Tujuan penggunaan data</h2>
         <ul>
           <li>menyediakan dan menjalankan layanan Sagara;</li>
-          <li>memproses pembayaran melalui iPaymu;</li>
+          <li>memproses pembayaran langganan melalui iPaymu;</li>
           <li>menampilkan status dan riwayat transaksi kepada pemilik akun;</li>
           <li>mencegah penipuan, penyalahgunaan, dan aktivitas ilegal;</li>
           <li>memberikan dukungan pelanggan dan menanggapi pertanyaan;</li>
@@ -64,7 +64,7 @@ export function PrivacyPolicy() {
         <ul>
           <li>
             <strong>iPaymu</strong> sebagai penyedia jasa pembayaran, untuk
-            memproses transaksi dan notifikasi pembayaran;
+            memproses transaksi dan notifikasi pembayaran langganan;
           </li>
           <li>
             <strong>penyedia infrastruktur</strong> hosting dan penyimpanan data

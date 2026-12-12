@@ -6,10 +6,10 @@
     <rect width="52" height="52" rx="14" fill="#c9f26b"/>
     <path d="M10 32c5 0 7-6 12-6s7 6 12 6 5.6-3 7.5-6" fill="none" stroke="#0b1b17" stroke-width="4" stroke-linecap="round"/>
     <text x="72" y="36" font-family="Georgia, serif" font-size="34" fill="#f3f1e8">Sagara</text>
-    <text x="0" y="210" font-family="Georgia, serif" font-size="96" fill="#f3f1e8">Arus kas yang</text>
-    <text x="0" y="312" font-family="Georgia, serif" font-style="italic" font-size="96" fill="#c9f26b">mengalir tenang.</text>
-    <text x="0" y="390" font-family="Arial, sans-serif" font-size="24" fill="#b9c4bc">Pembayaran, transfer, tagihan, dan analitik bisnis dalam satu ruang.</text>
+    <text x="0" y="210" font-family="Georgia, serif" font-size="96" fill="#f3f1e8">Catat keuangan.</text>
+    <text x="0" y="312" font-family="Georgia, serif" font-style="italic" font-size="96" fill="#c9f26b">Pantau arus kas.</text>
+    <text x="0" y="390" font-family="Arial, sans-serif" font-size="24" fill="#b9c4bc">Pemasukan, pengeluaran, dan invoice dalam satu dashboard.</text>
     <rect x="0" y="450" width="250" height="56" rx="28" fill="#f3f1e8"/>
-    <text x="34" y="486" font-family="Arial, sans-serif" font-size="20" fill="#0b1b17">Coba Sagara gratis</text>
+    <text x="34" y="486" font-family="Arial, sans-serif" font-size="20" fill="#0b1b17">Kenali Sagara</text>
   </g>
 </svg>

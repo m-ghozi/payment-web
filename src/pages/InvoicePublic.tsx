@@ -276,6 +276,9 @@ export function InvoicePublic() {
               <div><dt>Keterangan</dt><dd>{success.description}</dd></div>
             </dl>
             <div className="invoice-success__actions">
+              {data?.hasSubscriberAccount && (
+                <Link className="btn btn--lg" to="/masuk">Masuk ke akun Sagara</Link>
+              )}
               <button
                 type="button"
                 className="btn btn--lg"
@@ -342,72 +345,79 @@ export function InvoicePublic() {
               </div>
             </section>
 
-            <section className="invoice-public__card invoice-checkout">
-              <div className="invoice-checkout__head">
-                <span className="eyebrow">Pembayaran</span>
-                <h2>Selesaikan tagihan ini</h2>
-                <p>Pilih metode pembayaran dan isi data Anda untuk melanjutkan.</p>
-              </div>
-              <form className="stack" style={{ gap: 18 }} onSubmit={handleSubmit}>
-                <div>
-                  <div className="section-label"><h3>Metode pembayaran</h3></div>
-                  <div className="payment-method-grid">
-                    {METHODS.map((item) => {
-                      const Icon = item.icon;
-                      return (
-                        <button
-                          type="button"
-                          className={`payment-method ${method === item.value ? "is-active" : ""}`}
-                          key={item.value}
-                          onClick={() => setMethod(item.value)}
-                        >
-                          <span className="payment-method__icon"><Icon size={18} /></span>
-                          <span style={{ flex: 1 }}>
-                            <span className="row" style={{ gap: 8, alignItems: "center" }}>
-                              <strong>{item.label}</strong>
-                              {item.badge && <span className="badge badge--success" style={{ fontSize: 10, padding: "2px 6px" }}>{item.badge}</span>}
-                            </span>
-                            <small>{item.note}</small>
-                          </span>
-                          <span className="payment-method__radio" />
-                        </button>
-                      );
-                    })}
-                  </div>
+            {data?.canPayWithIpaymu ? (
+              <section className="invoice-public__card invoice-checkout">
+                <div className="invoice-checkout__head">
+                  <span className="eyebrow">Pembayaran</span>
+                  <h2>Selesaikan tagihan ini</h2>
+                  <p>Pilih metode pembayaran dan isi data Anda untuk melanjutkan.</p>
                 </div>
-                <Field label="Nama pembayar" htmlFor="payerName">
-                  <Input
-                    id="payerName"
-                    placeholder="Nama Anda"
-                    value={payerName}
-                    onChange={(event) => setPayerName(event.target.value)}
-                  />
-                </Field>
-                <Field label="Email" optional htmlFor="payerEmail">
-                  <Input
-                    id="payerEmail"
-                    type="email"
-                    placeholder="email@anda.com"
-                    value={payerEmail}
-                    onChange={(event) => setPayerEmail(event.target.value)}
-                  />
-                </Field>
-                <button
-                  className="btn btn--lg btn--block"
-                  type="submit"
-                  disabled={payGateway.isPending}
-                >
-                  {payGateway.isPending ? <Spinner /> : <LockKeyhole size={17} />}
-                  {payGateway.isPending
-                    ? "Menghubungkan iPaymu…"
-                    : `Bayar ${formatIDR(invoice.amount)}`}
-                  {!payGateway.isPending && <ArrowRight size={17} />}
-                </button>
-                <p className="invoice-checkout__note">
-                  Transaksi diproses secara aman melalui iPaymu (QRIS, Virtual Account, dan E-Wallet).
-                </p>
-              </form>
-            </section>
+                <form className="stack" style={{ gap: 18 }} onSubmit={handleSubmit}>
+                  <div>
+                    <div className="section-label"><h3>Metode pembayaran</h3></div>
+                    <div className="payment-method-grid">
+                      {METHODS.map((item) => {
+                        const Icon = item.icon;
+                        return (
+                          <button
+                            type="button"
+                            className={`payment-method ${method === item.value ? "is-active" : ""}`}
+                            key={item.value}
+                            onClick={() => setMethod(item.value)}
+                          >
+                            <span className="payment-method__icon"><Icon size={18} /></span>
+                            <span style={{ flex: 1 }}>
+                              <span className="row" style={{ gap: 8, alignItems: "center" }}>
+                                <strong>{item.label}</strong>
+                                {item.badge && <span className="badge badge--success" style={{ fontSize: 10, padding: "2px 6px" }}>{item.badge}</span>}
+                              </span>
+                              <small>{item.note}</small>
+                            </span>
+                            <span className="payment-method__radio" />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <Field label="Nama pembayar" htmlFor="payerName">
+                    <Input
+                      id="payerName"
+                      placeholder="Nama Anda"
+                      value={payerName}
+                      onChange={(event) => setPayerName(event.target.value)}
+                    />
+                  </Field>
+                  <Field label="Email" optional htmlFor="payerEmail">
+                    <Input
+                      id="payerEmail"
+                      type="email"
+                      placeholder="email@anda.com"
+                      value={payerEmail}
+                      onChange={(event) => setPayerEmail(event.target.value)}
+                    />
+                  </Field>
+                  <button
+                    className="btn btn--lg btn--block"
+                    type="submit"
+                    disabled={payGateway.isPending}
+                  >
+                    {payGateway.isPending ? <Spinner /> : <LockKeyhole size={17} />}
+                    {payGateway.isPending
+                      ? "Menghubungkan iPaymu…"
+                      : `Bayar ${formatIDR(invoice.amount)}`}
+                    {!payGateway.isPending && <ArrowRight size={17} />}
+                  </button>
+                  <p className="invoice-checkout__note">
+                    Transaksi diproses secara aman melalui iPaymu (QRIS, Virtual Account, dan E-Wallet).
+                  </p>
+                </form>
+              </section>
+            ) : (
+              <section className="invoice-public__card invoice-checkout">
+                <h2>Informasi pembayaran</h2>
+                <p>Hubungi penerbit invoice untuk mendapatkan instruksi pembayaran.</p>
+              </section>
+            )}
           </div>
         )}
       </div>

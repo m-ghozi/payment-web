@@ -71,10 +71,10 @@ export function Terms() {
       <section>
         <h2>3. Deskripsi produk atau layanan</h2>
         <p>
-          Sagara menyediakan layanan penagihan dan penerimaan pembayaran
-          berbasis web: invoice, tautan pembayaran publik, rekonsiliasi, dan
-          laporan penerimaan. Pembayaran pelanggan diproses melalui iPaymu
-          sebagai penyedia jasa pembayaran.
+          Sagara menyediakan software pencatatan keuangan berbasis web untuk
+          mencatat pemasukan, pengeluaran, invoice, pelunasan, dan arus kas.
+          iPaymu memproses pembayaran langganan Sagara. Pembayaran invoice bisnis
+          diterima langsung oleh penerbit invoice, lalu dicatat di dashboard.
         </p>
         <p>
           Batasan layanan:
@@ -82,7 +82,7 @@ export function Terms() {
         <ul>
           <li>
             Sagara bukan bank, lembaga penyimpanan dana, atau lembaga penjamin.
-            Sagara tidak menyimpan dana pelanggan; pembayaran invoice
+            Sagara tidak menyimpan dana pelanggan; pembayaran langganan
             diselesaikan oleh iPaymu ke rekening usaha yang terdaftar.
           </li>
           <li>
@@ -137,8 +137,9 @@ export function Terms() {
             tercatat pada dashboard Sagara.
           </li>
           <li>
-            Harga layanan yang disepakati tercantum pada invoice. Perubahan
-            harga hanya berlaku untuk invoice berikutnya setelah pemberitahuan.
+            Harga paket langganan yang disepakati tercantum pada langganan.
+            Perubahan harga hanya berlaku untuk langganan berikutnya setelah
+            pemberitahuan.
           </li>
         </ul>
       </section>
@@ -146,10 +147,9 @@ export function Terms() {
       <section>
         <h2>6. Pengiriman atau penyelesaian layanan</h2>
         <p>
-          Akses ke dashboard hanya diberikan kepada staf Sagara. Status
-          pembayaran invoice diperbarui otomatis setelah notifikasi iPaymu
-          diterima, umumnya dalam 1–5 menit untuk Virtual Account dan transfer
-          bank.
+          Setelah iPaymu mengonfirmasi pembayaran, pelanggan dapat masuk ke
+          dashboard dengan email dan kata sandi yang dipilih saat checkout.
+          Akses berlaku selama periode bulan atau tahun yang dibeli.
         </p>
         <p>
           Waktu penyelesaian dapat dipengaruhi oleh gangguan jaringan,

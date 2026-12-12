@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -8,14 +8,17 @@ import {
   Download,
   FileSearch,
   Search,
+  Plus,
 } from "lucide-react";
-import { PageHeader, Skeleton, Spinner, StatusBadge } from "../../components/ui";
+import { Modal, PageHeader, Skeleton, Spinner, StatusBadge } from "../../components/ui";
 import {
   TransactionDetailModal,
   TxIcon,
 } from "../../components/app/TransactionUI";
 import { api } from "../../lib/api";
 import {
+  cashDateToday,
+  cashPaymentMethods,
   categoryLabel,
   downloadBlob,
   formatDate,
@@ -28,6 +31,8 @@ import { useToast } from "../../contexts/ToastContext";
 export function Transactions() {
   usePageMeta("Transaksi — Sagara");
   const toast = useToast();
+  const queryClient = useQueryClient();
+  const [entryId, setEntryId] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const debouncedQ = useDebouncedValue(q, 350);
   const [direction, setDirection] = useState("");
@@ -51,6 +56,18 @@ export function Transactions() {
       }),
   });
 
+  const record = useMutation({
+    mutationFn: api.transactions.create,
+    onSuccess: () => {
+      for (const key of ["transactions", "overview", "analytics"]) {
+        queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      setEntryId(null);
+      toast.success("Transaksi tercatat");
+    },
+    onError: (error) => toast.error("Transaksi gagal dicatat", error.message),
+  });
+
   const exportMutation = useMutation({
     mutationFn: api.transactions.exportCsv,
     onSuccess: (blob) => {
@@ -67,6 +84,10 @@ export function Transactions() {
         title="Transaksi"
         description="Telusuri semua uang yang masuk dan keluar, lalu unduh datanya kapan saja."
         actions={
+          <>
+          <button className="btn" type="button" onClick={() => setEntryId(crypto.randomUUID())}>
+            <Plus size={16} /> Catat transaksi
+          </button>
           <button
             className="btn btn--outline"
             type="button"
@@ -76,6 +97,7 @@ export function Transactions() {
             {exportMutation.isPending ? <Spinner /> : <Download size={16} />}
             Ekspor CSV
           </button>
+          </>
         }
       />
 
@@ -96,7 +118,7 @@ export function Transactions() {
             <span className="stat-card__icon"><ArrowUpRight size={16} /></span>
           </div>
           <strong>{formatIDR(data?.summary.expense || 0, { compact: true })}</strong>
-          <small>Termasuk biaya gateway dan refund</small>
+          <small>Total pengeluaran pada filter ini</small>
         </div>
         <div className="stat-card">
           <div className="stat-card__head">Arus kas bersih</div>
@@ -267,6 +289,50 @@ export function Transactions() {
           )}
         </div>
       </section>
+      <Modal open={Boolean(entryId)} onClose={() => { if (!record.isPending) setEntryId(null); }} title="Catat transaksi">
+        {entryId && (
+          <form className="stack" onSubmit={(event) => {
+            event.preventDefault();
+            const fields = new FormData(event.currentTarget);
+            record.mutate({
+              entryId,
+              direction: fields.get("direction") === "out" ? "out" : "in",
+              title: String(fields.get("title")),
+              amount: Number(fields.get("amount")),
+              date: String(fields.get("date")),
+              method: String(fields.get("method")),
+            });
+          }}>
+            <label className="field">
+              <span className="field__label">Jenis transaksi</span>
+              <select className="input" name="direction">
+                <option value="in">Pemasukan</option>
+                <option value="out">Pengeluaran</option>
+              </select>
+            </label>
+            <label className="field">
+              <span className="field__label">Keterangan</span>
+              <input className="input" name="title" minLength={2} maxLength={100} required />
+            </label>
+            <label className="field">
+              <span className="field__label">Nominal (Rp)</span>
+              <input className="input" name="amount" type="number" min={1} max={1_000_000_000} step={1} required />
+            </label>
+            <label className="field">
+              <span className="field__label">Tanggal transaksi</span>
+              <input className="input" name="date" type="date" defaultValue={cashDateToday()} max={cashDateToday()} required />
+            </label>
+            <label className="field">
+              <span className="field__label">Metode pembayaran</span>
+              <select className="input" name="method">
+                {cashPaymentMethods.map((method) => <option key={method}>{method}</option>)}
+              </select>
+            </label>
+            <p>Untuk pembayaran invoice, catat dari halaman Invoice agar pemasukan tercatat satu kali.</p>
+            <button className="btn" type="submit" disabled={record.isPending}>Simpan transaksi</button>
+          </form>
+        )}
+      </Modal>
       <TransactionDetailModal id={detailId} onClose={() => setDetailId(null)} />
     </div>
   );

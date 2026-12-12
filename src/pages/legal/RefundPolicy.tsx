@@ -24,12 +24,12 @@ export function RefundPolicy() {
         <h2>1. Ruang lingkup kebijakan</h2>
         <p>
           Kebijakan ini berlaku untuk seluruh pembayaran yang diproses melalui
-          website dan layanan Sagara, meliputi pembayaran invoice yang
-          diterbitkan Sagara. Pembayaran diproses oleh iPaymu sebagai penyedia
-          jasa pembayaran.
+          website dan layanan Sagara, meliputi pembayaran langganan atas
+          software. Pembayaran diproses oleh iPaymu sebagai penyedia jasa
+          pembayaran.
         </p>
         <p>
-          Untuk pembayaran invoice, keputusan pemenuhan pesanan dan pengembalian
+          Untuk pembayaran langganan, keputusan pemenuhan pesanan dan pengembalian
           dana berada pada Sagara. Sagara menangani kesalahan sistem pembayaran
           yang terbukti.
         </p>
@@ -81,7 +81,7 @@ export function RefundPolicy() {
           <li>transaksi tidak sah yang terbukti bukan dilakukan oleh pemilik akun.</li>
         </ul>
         <p>
-          Untuk pembayaran invoice, pembeli dapat mengajukan refund kepada
+          Untuk pembayaran langganan, pembeli dapat mengajukan refund kepada
           Sagara. Sagara akan memprosesnya sesuai ketentuan iPaymu dan kebijakan
           ini.
         </p>

@@ -109,7 +109,7 @@ export function Settings() {
 
       <div className="settings-layout">
         <nav className="settings-nav" aria-label="Bagian pengaturan">
-          {TABS.map((item) => {
+          {TABS.filter((item) => item.value !== "gateway" || user?.role !== "subscriber").map((item) => {
             const Icon = item.icon;
             return (
               <button
